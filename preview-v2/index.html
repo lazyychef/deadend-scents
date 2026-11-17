@@ -31,6 +31,7 @@
   <link rel="stylesheet" href="layout-v255.css?v=1">
   <link rel="stylesheet" href="discovery-packs-v261.css?v=1">
   <link rel="stylesheet" href="scent-finder-v270.css?v=273">
+  <link rel="stylesheet" href="refresh-themes.css?v=1">
 </head>
 <body id="top">
   <header class="site-header">
@@ -53,6 +54,16 @@
     </div>
   </header>
 
+  <div class="design-lab" role="region" aria-label="Preview design comparison">
+    <span class="design-pill">PREVIEW ONLY</span>
+    <strong>Compare designs</strong>
+    <select id="designChoice" aria-label="Select public website design">
+      <option value="boutique">A · Refined Boutique</option>
+      <option value="compact">B · Modern Compact</option>
+      <option value="editorial">C · Editorial Discovery</option>
+    </select>
+    <span class="design-note">Same live catalogue, quiz, Discovery Packs and cart</span>
+  </div>
   <main>
     <section class="quick-stats" aria-label="Store benefits">
       <div><strong id="stat-count">96</strong><span>options</span></div>
@@ -205,5 +216,6 @@
   <script src="data.js"></script>
   <script src="app.js?v=273"></script>
   <script src="discovery-packs-v261.js?v=1"></script>
+  <script src="refresh-themes.js?v=1"></script>
 </body>
 </html>

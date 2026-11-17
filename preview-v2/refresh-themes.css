@@ -1,0 +1,54 @@
+/* DeadEnd Scents design trial — preview-v2 only. */
+.design-lab{position:sticky;top:0;z-index:90;background:#f7f0e4;border-bottom:1px solid #d8c7ac;padding:10px 14px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;box-shadow:0 3px 12px #182d0915}
+.design-lab strong{font:700 12px Inter,sans-serif;color:#182d09;text-transform:uppercase;letter-spacing:.06em}
+.design-lab select{border:1px solid #bcae95;background:#fffdf4;border-radius:7px;padding:9px 12px;color:#182d09;font:700 13px Inter,sans-serif;max-width:100%}
+.design-lab .design-note{font:12px Inter,sans-serif;color:#695e4d}
+.design-lab .design-pill{background:#182d09;color:#fff;padding:5px 8px;border-radius:99px;font:700 10px Inter,sans-serif}
+/* All variants preserve the live catalogue, real bottle assets, cart, and quiz. */
+body[data-design="boutique"]{--paper:#fffaf1;--line:#e5d8c5;background:#f5f0e7}
+body[data-design="boutique"] .site-header{background:#17392e}
+body[data-design="boutique"] .finder-shell{background:#fffaf1;box-shadow:0 18px 44px #33280f12;border-radius:24px}
+body[data-design="boutique"] .catalogue-section .section-title h2{font-size:clamp(28px,3.5vw,44px)}
+body[data-design="boutique"] #catalogueGrid.grid{gap:13px!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+body[data-design="boutique"] #catalogueGrid .card{background:#fffdfa!important;border:1px solid #e1d5c3!important;border-radius:14px!important;box-shadow:0 5px 16px #2b23100a;height:330px!important;grid-template-rows:19px 118px 104px 48px 18px!important;padding:9px!important}
+body[data-design="boutique"] #catalogueGrid .tile-image,body[data-design="boutique"] #catalogueGrid .tile-image img{height:116px!important;max-height:116px!important;min-height:116px!important}
+body[data-design="boutique"] #catalogueGrid .card h3{font-size:15px!important}
+body[data-design="boutique"] #catalogueGrid .tile-info{height:102px!important;max-height:102px!important;min-height:102px!important}
+body[data-design="boutique"] #catalogueGrid .price-add{border-radius:7px}
+@media(min-width:650px){body[data-design="boutique"] #catalogueGrid.grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(min-width:1050px){body[data-design="boutique"] #catalogueGrid.grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@media(min-width:1450px){body[data-design="boutique"] #catalogueGrid.grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}}
+/* Modern Compact: high scan speed, crisp edges, higher catalogue density. */
+body[data-design="compact"]{--paper:#fffef9;--line:#c9d0c7;background:#f0f2ee}
+body[data-design="compact"] .finder-shell{background:#f9fcf8;border-radius:10px}
+body[data-design="compact"] .site-header{background:#102d26}
+body[data-design="compact"] #catalogueGrid.grid{gap:7px!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+body[data-design="compact"] #catalogueGrid .card{border-radius:5px!important;background:#fff!important;height:280px!important;grid-template-rows:18px 82px 89px 44px 17px!important;padding:7px!important}
+body[data-design="compact"] #catalogueGrid .tile-image,body[data-design="compact"] #catalogueGrid .tile-image img{height:80px!important;min-height:80px!important;max-height:80px!important}
+body[data-design="compact"] #catalogueGrid .tile-info{height:87px!important;min-height:87px!important;max-height:87px!important}
+body[data-design="compact"] #catalogueGrid .card h3{font-size:13px!important}
+body[data-design="compact"] #catalogueGrid .price-add{border-radius:3px}
+@media(min-width:600px){body[data-design="compact"] #catalogueGrid.grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@media(min-width:900px){body[data-design="compact"] #catalogueGrid.grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}}
+@media(min-width:1280px){body[data-design="compact"] #catalogueGrid.grid{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
+/* Editorial Discovery: feature-led hero, rich background and substantial cards. */
+body[data-design="editorial"]{--paper:#fff8e9;--line:#d4c4a6;background:#f2eadb}
+body[data-design="editorial"] .site-header{background:#243b2b}
+body[data-design="editorial"] .finder-section{max-width:none!important}
+body[data-design="editorial"] .finder-shell{background:linear-gradient(120deg,#203b2c 0%,#365442 100%);color:#fff9e9;border:0;border-radius:20px;padding:clamp(24px,5vw,55px)!important}
+body[data-design="editorial"] .finder-shell h2,body[data-design="editorial"] .finder-shell h3,body[data-design="editorial"] .finder-shell p{color:#fff9e9}
+body[data-design="editorial"] .finder-shell .eyebrow{color:#e8b57d}
+body[data-design="editorial"] .finder-toggle{background:#a65b32;color:#fff;border-color:#a65b32}
+body[data-design="editorial"] .finder-shell .finder-choice{background:#fffaf1;color:#182d09}
+body[data-design="editorial"] .finder-shell .finder-choice.is-selected{background:#e3eadc}
+body[data-design="editorial"] .finder-results .finder-card{background:#fffaf1;color:#182d09}
+body[data-design="editorial"] .finder-results .finder-card p,body[data-design="editorial"] .finder-results .finder-card h3{color:#182d09}
+body[data-design="editorial"] #catalogueGrid.grid{gap:12px!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+body[data-design="editorial"] #catalogueGrid .card{border:1px solid #d4c4a6!important;border-radius:12px!important;background:#fffaf1!important;height:330px!important;grid-template-rows:19px 115px 107px 48px 18px!important;padding:10px!important}
+body[data-design="editorial"] #catalogueGrid .tile-image,body[data-design="editorial"] #catalogueGrid .tile-image img{height:113px!important;min-height:113px!important;max-height:113px!important}
+body[data-design="editorial"] #catalogueGrid .tile-info{height:105px!important;min-height:105px!important;max-height:105px!important}
+body[data-design="editorial"] #catalogueGrid .card h3{font-size:15px!important}
+@media(min-width:700px){body[data-design="editorial"] #catalogueGrid.grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(min-width:1100px){body[data-design="editorial"] #catalogueGrid.grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@media(min-width:1450px){body[data-design="editorial"] #catalogueGrid.grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}}
+@media(max-width:600px){.design-lab{gap:6px;padding:8px}.design-lab .design-note{display:none}.design-lab select{flex:1;font-size:12px}.design-lab strong{font-size:10px}}
