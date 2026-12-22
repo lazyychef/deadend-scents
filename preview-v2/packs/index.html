@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,follow"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fragrance Discovery Packs Australia | DeadEnd Scents</title>
   <meta name="description" content="Browse live curated fragrance discovery packs from DeadEnd Scents Australia. Try designer, niche, Middle Eastern and inspired fragrance samples in 3mL discovery sizes.">
   <link rel="canonical" href="https://deadendscents.com/packs/">
@@ -12,25 +12,25 @@
   <meta property="og:url" content="https://deadendscents.com/packs/">
   <meta property="og:site_name" content="DeadEnd Scents">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="/seo-pages.css">
+  <link rel="stylesheet" href="/preview-v2/seo-pages.css?v=280">
   <style>
     .live-note{margin-top:.8rem;color:var(--muted);font-size:.92rem}.pack-live-card{min-height:auto}.pack-items{list-style:none;padding:0;margin:.75rem 0 0;display:grid;gap:.35rem}.pack-items li{border-top:1px solid rgba(245,240,230,.1);padding-top:.35rem;color:var(--muted);font-size:.86rem}.pack-items strong{color:var(--text)}.pack-price{display:flex;gap:.45rem;align-items:baseline;flex-wrap:wrap;margin-top:.75rem}.pack-price strong{font-size:1.35rem;color:var(--gold2)}.pack-price span{color:var(--muted);font-size:.85rem}.pack-error{border:1px solid rgba(216,181,77,.32);border-radius:18px;padding:1rem;background:rgba(216,181,77,.08);color:var(--muted)}.cards.live-packs{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:900px){.cards.live-packs{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.cards.live-packs{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
   <header class="seo-top">
-    <a class="seo-brand" href="/">DeadEnd Scents</a>
-    <nav><a href="/packs/">Packs</a><a href="/#catalogue">Catalogue</a><a href="/#order">Cart</a></nav>
-    <div class="seo-social"><a href="https://m.me/nickstreet09/" aria-label="Messenger">●</a><a href="https://wa.me/61434432948?text=Hi%20DeadEnd%20Scents%2C%20I%27d%20like%20to%20order%20some%20samples." aria-label="WhatsApp">●</a><a href="https://instagram.com/deadendscents" aria-label="Instagram">●</a></div>
+    <a class="seo-brand" href="/preview-v2/"><img src="/preview-v2/assets/deadend-logo.png" alt="DeadEnd Scents"><span>DeadEnd<br>Scents</span></a>
+    <nav><a href="/preview-v2/packs/">Packs</a><a href="/preview-v2/#catalogue">Catalogue</a><a href="/preview-v2/#order">Cart</a></nav>
+    <div class="seo-social"><a href="https://m.me/nickstreet09/" aria-label="Messenger">●</a><a href="https://wa.me/61434432948?text=Hi%20DeadEnd%20Scents%2C%20I%27d%20like%20to%20order%20some%20samples." aria-label="WhatsApp">●</a><a href="https://www.tiktok.com/@deadendscents" aria-label="TikTok">●</a></div>
   </header>
   <main class="wrap">
-    <div class="breadcrumb"><a href="/">Home</a> / Packs</div>
+    <div class="breadcrumb"><a href="/preview-v2/">Home</a> / Packs</div>
     <section class="hero-page">
       <p class="eyebrow">Discovery Packs</p>
       <h1>Fragrance discovery packs</h1>
       <p class="lead">Curated fragrance sample packs for fresh daily wear, office scents, date nights, Middle Eastern favourites and inspired picks.</p>
-      <p class="live-note">This page reads the same live Discovery Packs sheet as the homepage.</p>
-      <div class="linkrow"><a class="pill-link" href="/#packs">Back to homepage packs</a><a class="pill-link" href="/#catalogue">Browse full catalogue</a></div>
+      <p class="live-note"></p>
+      <div class="linkrow"><a class="pill-link" href="/preview-v2/#packs">Back to homepage packs</a><a class="pill-link" href="/preview-v2/#catalogue">Browse full catalogue</a></div>
     </section>
     <section class="section">
       <p class="eyebrow">Choose your pack</p>
@@ -85,7 +85,7 @@
   }
 
   async function loadSettings(){
-    const res = await fetch('/settings.json?' + cacheBust(), {cache:'no-store'});
+    const res = await fetch('/preview-v2/settings.json?' + cacheBust(), {cache:'no-store'});
     if(!res.ok) throw new Error('Could not load settings.json');
     const base = await res.json();
     return await loadLiveSettings(base || {});
@@ -208,7 +208,7 @@
         <p>${esc(pack.description)}</p>
         <ul class="pack-items">${itemHtml}</ul>
         <div class="pack-price"><strong>${packPrice ? money(packPrice) : 'See pack'}</strong>${normal ? `<span>Normally ${money(normal)}${save ? ` · Save ${money(save)}` : ''}</span>` : ''}</div>
-        <a class="button secondary" href="/#packs">Order from homepage</a>
+        <a class="button secondary" href="/preview-v2/#packs">Order from homepage</a>
       </article>`;
     }).join('');
     status.hidden = true;
