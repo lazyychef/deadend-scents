@@ -646,7 +646,8 @@
 
   function renderStorefront(firstBoot){
     showCatalogueSourceNotice();
-    if(statCount) statCount.textContent=data.length;
+    if(statCount) statCount.textContent=data.filter(isPublicVisible).length;
+    if($('heroPostage')) $('heroPostage').textContent=formatMoney(Number(settings.expressPostage||10));
 
     // Preserve active filters during a silent background catalogue refresh.
     const selectedCategory = categoryFilter ? categoryFilter.value : 'all';
@@ -740,7 +741,7 @@
     if(!finderToggle||!finderContent)return;
     finderContent.hidden=!expanded;
     finderToggle.setAttribute('aria-expanded',String(expanded));
-    finderToggle.innerHTML=expanded?'Hide Quiz <span aria-hidden="true">↑</span>':'Start Quiz <span aria-hidden="true">→</span>';
+    finderToggle.innerHTML=expanded?'Hide Quiz <span aria-hidden="true">↑</span>':'Start Scent Finder <span aria-hidden="true">→</span>';
     $('scentFinder')?.classList.toggle('finder-expanded',expanded);
     if(expanded && !finderContent.dataset.initialized){finderContent.dataset.initialized='1';renderScentFinder();}
   }
@@ -862,7 +863,7 @@
             <div class="featured-label">Fragrance of the Week</div>
             <h3>${escapeHtml(f.name)}</h3>
             <p class="featured-house">${escapeHtml(f.house || '')}</p>
-            <div class="collection-pill ${collectionClass(f.collection)}">${escapeHtml(f.collection || 'Type')}</div>
+            <div class="collection-pill ${collectionClass(f.collection)}">${escapeHtml(f.collection || 'Type')}</div> ${f.concentrationLabel ? `<span class="top-concentration">${escapeHtml(f.concentrationLabel)}</span>` : ''}
             ${inspirationLine}
             <p class="featured-desc">${escapeHtml(note)}</p>
           </div>
@@ -1061,7 +1062,7 @@
     return `Hi DeadEnd Scents, I’d like to order these samples:\n\n${lines.join('\n')}\n\nSamples total: ${formatMoney(samples)}\nExpress postage: ${formatMoney(postage)}\nEstimated total: ${formatMoney(total)}\n\nPack selections (if using a flexible pack):\n\nDelivery name/address:`;
   }
   function updateCart(){
-    const cartItems=$('cartItems'), orderText=$('orderText'), cartTotal=$('cartTotal'), sendWhatsappCart=$('sendWhatsappCart'), sendMessengerCart=$('sendMessengerCart'); const postage=Number(settings.expressPostage||10); const samples=cart.reduce((sum,item)=>sum+parseMoney(item.price),0); const total=cart.length?samples+postage:0; cartTotal.textContent=formatMoney(total); if(floatingCartCount) floatingCartCount.textContent=String(cart.length); if(floatingCartTotal) floatingCartTotal.textContent=formatMoney(total); if(floatingCart) floatingCart.classList.toggle('has-items', cart.length>0);
+    const cartItems=$('cartItems'), orderText=$('orderText'), cartTotal=$('cartTotal'), sendWhatsappCart=$('sendWhatsappCart'), sendMessengerCart=$('sendMessengerCart'); const postage=Number(settings.expressPostage||10); const samples=cart.reduce((sum,item)=>sum+parseMoney(item.price),0); const total=cart.length?samples+postage:0; cartTotal.textContent=formatMoney(total); if(floatingCartCount) floatingCartCount.textContent=String(cart.length); if($('headerCartCount')) $('headerCartCount').textContent=String(cart.length); if(floatingCartTotal) floatingCartTotal.textContent=formatMoney(total); if(floatingCart) floatingCart.classList.toggle('has-items', cart.length>0);
     if(!cart.length){ cartItems.className='cart-items empty-cart'; cartItems.innerHTML='No samples added yet.'; }
     else { cartItems.className='cart-items'; cartItems.innerHTML=cart.map((item,idx)=>`<div class="cart-line"><div><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.size)} · ${escapeHtml(item.price)}${item.house?` · ${escapeHtml(item.house)}`:''}</span></div><button type="button" class="remove-item" data-index="${idx}" aria-label="Remove ${escapeAttr(item.name)}">×</button></div>`).join(''); document.querySelectorAll('.remove-item').forEach(btn=>btn.addEventListener('click',()=>{ const removed=cart[Number(btn.dataset.index)]; cart.splice(Number(btn.dataset.index),1); trackEvent('remove_from_cart', { item_name: removed ? removed.name : '', sample_size: removed ? removed.size : '' }); updateCart(); })); }
     const message=buildOrderMessage(); orderText.value=message; if(sendWhatsappCart){ const base=(settings.whatsAppUrl||'https://wa.me/61434432948').split('?')[0]; sendWhatsappCart.href=`${base}?text=${encodeURIComponent(message)}`; } if(sendMessengerCart){ sendMessengerCart.href=(settings.facebookMessengerUrl||'https://m.me/nickstreet09/'); sendMessengerCart.dataset.orderMessage=message; }
@@ -1184,7 +1185,7 @@
   const trackedSearch = debounce(()=>{ const q=search ? search.value.trim() : ''; if(q) trackEvent('site_search', { search_term: q }); }, 900);
 
   const viewAllFragrances=$('viewAllFragrances');
-  if(viewAllFragrances) viewAllFragrances.addEventListener('click',()=>{ landingSelection=!landingSelection; quickSpecialFilter='all'; if(search) search.value=''; if(collectionFilter) collectionFilter.value='all'; render(); $('catalogue')?.scrollIntoView({behavior:'smooth',block:'start'}); });
+  if(viewAllFragrances) viewAllFragrances.addEventListener('click',()=>{ landingSelection=!landingSelection; quickSpecialFilter='all'; if(search) search.value=''; if(collectionFilter) collectionFilter.value='all'; if(categoryFilter) categoryFilter.value='all'; if(occasionFilter) occasionFilter.value='all'; document.querySelectorAll('.collection-buttons button').forEach(b=>b.classList.toggle('active',b.dataset.collection==='all')); render(); $('catalogue')?.scrollIntoView({behavior:'smooth',block:'start'}); });
   document.querySelectorAll('[data-explore]').forEach(btn=>btn.addEventListener('click',()=>{
     const target=btn.dataset.explore; landingSelection=false;
     if(target==='packs'){ $('packs')?.scrollIntoView({behavior:'smooth',block:'start'}); return; }
