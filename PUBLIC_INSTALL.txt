@@ -1,0 +1,24 @@
+DeadEnd Scents — Public V2.8.2 Bauhaus LIVE rollout
+=================================================
+The public preview you approved, adapted to the live root of your repository.
+
+1. Back up the current live site (retain the previous Git commit).
+2. Extract this ZIP. Upload/merge its contents into the ROOT, NOT preview-v2.
+   Replace index.html, app.js, seo-pages.css; add bauhaus-v282.css and
+   bauhaus-v280.js. Merge the packs/, houses/ and fragrances/ folders,
+   keeping their folder structure. If using GitHub web upload, upload in
+   batches and commit all files to the branch serving deadendscents.com.
+3. Leave preview-v2/, admin/, settings.json, data.js, packs.json,
+   catalogue-fallback.json, fragrances.json, discovery-packs-v261.js,
+   assets/, sitemap.xml, robots.txt and CNAME untouched.
+4. Open https://deadendscents.com/ in a private tab after deployment.
+   Check search, finder, category filters, FOTW discount, pack selection,
+   3/5/10mL buttons, cart totals and Messenger/WhatsApp handoff.
+   Do not submit a test order to the real system.
+5. Open a house and a pack page to check the links go to live URLs.
+
+The 132 secondary pages retain the November backup's canonical URLs and
+are indexable as before. The homepage retains its root canonical. Preview
+noindex and preview-only links were removed for production. No logo,
+database, stock, pricing, Apps Script, admin or settings changes.
+If any issue appears, revert the promotion commit. Keep your test folder.
