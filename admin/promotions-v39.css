@@ -1,0 +1,24 @@
+/* Promotion manager, matching the existing admin Bauhaus palette. */
+.promotion-manager [hidden]{display:none!important}
+.promotion-manager{display:grid;gap:12px}
+.promotion-manager #promoManager{display:grid;gap:12px}
+.unlock-form{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.unlock-form label{flex:1;min-width:200px;max-width:540px}
+.promo-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.promo-kpi-grid article{padding:12px;border:1px solid #cdbfa7;background:#fbf4e5;display:grid;gap:4px}
+.promo-kpi-grid span{font-size:12px;font-weight:700;color:#526352}
+.promo-kpi-grid strong{font-size:clamp(19px,3vw,28px);line-height:1.1;color:#192c20;overflow-wrap:anywhere}
+.promo-manager-grid{display:grid;grid-template-columns:minmax(300px,1fr) minmax(320px,1.2fr);gap:12px;align-items:start}
+.promotion-list{display:grid;gap:8px}
+.promotion-card{padding:12px;border:1px solid #cdbfa7;background:#fbf4e5;display:grid;gap:8px}
+.promo-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.promo-card-head strong{font-size:20px;overflow-wrap:anywhere}
+.promo-state{font-weight:750;font-size:11px;padding:4px 6px;text-transform:uppercase;background:#e4d9bd;color:#192c20}
+.promo-state.live{background:#192c20;color:#fff5df}
+.promo-detail{margin:0;font-size:12px;color:#526352}
+.promo-card-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;border-top:1px solid #cdbfa7;padding-top:8px}
+.promo-card-stats span{font-size:11px;color:#526352;display:block}
+.promo-card-stats b{font-size:15px;display:block}
+.promo-card-actions{display:flex;gap:6px;flex-wrap:wrap}
+#promotionList .button{white-space:normal}
+#promoEditor .check-line{margin:10px 0}
+@media(max-width:800px){.promo-manager-grid{grid-template-columns:1fr}.promo-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

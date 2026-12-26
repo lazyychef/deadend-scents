@@ -3,7 +3,7 @@
   const page=(location.pathname.split('/').pop()||'index.html').toLowerCase();
   const groups=[
     ['Home', [['index.html','Dashboard','⌂']]],
-    ['Orders', [['orders.html','Orders','▣'],['shipping.html','Shipping','✦']]],
+    ['Orders', [['orders.html','Orders','▣'],['shipping.html','Shipping','✦'],['promotions.html','Promotions','%']]],
     ['Fragrances', [['inventory.html','Inventory','◫'],['add-bottle.html','Add Bottle','＋'],['stocktake.html','Stocktake','⌁']]],
     ['Intelligence', [['daily-pick.html','Daily Pick','🎲'],['intelligence.html','Acquisition','◈'],['buy-scout.html','Buy Scout','⌕'],['inventory-intelligence.html','Stock Intelligence','◎'],['analytics.html','Owner Intelligence','↗']]],
     ['Customers', [['customers.html','Customers','♙']]],

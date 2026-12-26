@@ -21,9 +21,15 @@
       ]
     },
     {
+      title:'Delivery rates (pickup is free)',
+      fields:[
+        ['untrackedPostage','Untracked postage ($)','number'],
+        ['expressPostage','Tracked express ($)','number']
+      ]
+    },
+    {
       title:'Website behaviour',
       fields:[
-        ['expressPostage','Express postage','number'],
         ['newArrivalDays','New arrival days','number'],
         ['weeklyDiscountPercent','Fragrance of the Week discount %','number'],
         ['weeklyDiscountDays','Fragrance of the Week days','number'],
@@ -80,6 +86,7 @@
   }
 
   function valueFor(key){
+    if(key==='untrackedPostage'||key==='expressPostage')return DeadEndDelivery.price(key==='untrackedPostage'?'untracked':'express',Object.assign({},state.jsonSettings,state.liveSettings));
     if(state.liveSettings && Object.prototype.hasOwnProperty.call(state.liveSettings,key)) return state.liveSettings[key];
     if(state.jsonSettings && Object.prototype.hasOwnProperty.call(state.jsonSettings,key)) return state.jsonSettings[key];
     return '';
@@ -93,7 +100,7 @@
           ${group.fields.map(([key,label,type]) => `
             <label>
               <span>${escapeHtml(label)}</span>
-              <input name="${escapeHtml(key)}" type="${type}" value="${escapeHtml(valueFor(key))}" ${type === 'number' ? 'step="any"' : ''}>
+              <input name="${escapeHtml(key)}" type="${type}" value="${escapeHtml(valueFor(key))}" ${key==='expressPostage'||key==='untrackedPostage'?'min="0" step="0.01" required':type === 'number' ? 'step="any"' : ''}>
             </label>
           `).join('')}
         </div>
