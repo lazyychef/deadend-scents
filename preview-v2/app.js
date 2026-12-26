@@ -22,6 +22,10 @@
   let data = [];
   let packs = [];
   let settings = {};
+  const delivery = window.DeadEndDelivery;
+  let deliveryMethod = "express";
+  const promotions=window.DeadEndPromotion;
+  let activePromo=null,promoRequest=0,promoFailure="";
   let catalogueSource = 'live';
   let quickSpecialFilter = 'all';
   let landingSelection = true;
@@ -460,7 +464,8 @@
 
 
   function castSettingValue(key, value){
-    const numericKeys = new Set(['expressPostage','newArrivalDays','weeklyDiscountPercent','weeklyDiscountDays','packDiscountPercent']);
+    const numericKeys = new Set(['untrackedPostage','expressPostage','newArrivalDays','weeklyDiscountPercent','weeklyDiscountDays','packDiscountPercent']);
+    if(key==='untrackedPostage'||key==='expressPostage') return delivery.amount(value);
     if(numericKeys.has(key)){
       const n = Number(String(value || '').replace(/[^0-9.]/g,''));
       return Number.isFinite(n) ? n : value;
@@ -480,6 +485,7 @@
       whatsapp:'whatsAppUrl',
       instagramurl:'instagramUrl',
       instagram:'instagramUrl',
+      untrackedpostage:'untrackedPostage',
       expresspostage:'expressPostage',
       postage:'expressPostage',
       shippingcost:'expressPostage',
@@ -561,6 +567,7 @@
     // and catalogue data refresh silently after the first paint.
     settings = await getJson('settings.json', {});
     settings = settings || {};
+    updateDeliveryPrices(); updateCart();
     if(!settings.masterSheetId) settings.masterSheetId = MASTER_SHEET_ID;
 
     try {
@@ -603,7 +610,8 @@
           weeklyDiscountPercent: settings.weeklyDiscountPercent ?? settings.weeklyDiscount ?? null,
           weeklyDiscountDays: settings.weeklyDiscountDays ?? settings.featuredDiscountDays ?? null,
           newArrivalDays: settings.newArrivalDays ?? null,
-          expressPostage: settings.expressPostage ?? null
+          expressPostage: settings.expressPostage ?? null,
+          untrackedPostage: settings.untrackedPostage ?? null
         });
         const liveSettings = await loadLiveSettings(settings);
         if(liveSettings && typeof liveSettings === 'object') settings = liveSettings;
@@ -612,9 +620,11 @@
           weeklyDiscountPercent: settings.weeklyDiscountPercent ?? settings.weeklyDiscount ?? null,
           weeklyDiscountDays: settings.weeklyDiscountDays ?? settings.featuredDiscountDays ?? null,
           newArrivalDays: settings.newArrivalDays ?? null,
-          expressPostage: settings.expressPostage ?? null
+          expressPostage: settings.expressPostage ?? null,
+          untrackedPostage: settings.untrackedPostage ?? null
         });
         const settingsChanged = settingsBefore !== settingsAfter;
+        updateDeliveryPrices(); updateCart();
 
         const liveCsv = await getCsv(settings.catalogueCsvUrl || sheetCsvUrl('Catalogue') || DEFAULT_CSV);
         const fresh = csvToFragrances(liveCsv);
@@ -647,7 +657,7 @@
   function renderStorefront(firstBoot){
     showCatalogueSourceNotice();
     if(statCount) statCount.textContent=data.filter(isPublicVisible).length;
-    if($('heroPostage')) $('heroPostage').textContent=formatMoney(Number(settings.expressPostage||10));
+    updateDeliveryPrices();
 
     // Preserve active filters during a silent background catalogue refresh.
     const selectedCategory = categoryFilter ? categoryFilter.value : 'all';
@@ -720,7 +730,7 @@
       results.querySelectorAll('.finder-add').forEach(btn=>btn.addEventListener('click',()=>{
         const f=data.find(x=>String(x.id)===btn.dataset.id);if(!f)return;
         const price=discountedPriceText(({ '3mL':f.p3,'5mL':f.p5,'10mL':f.p10 })[btn.dataset.size],f);
-        addToCart({type:'sample',name:f.name,house:f.house,size:btn.dataset.size,price});
+        addToCart({type:'sample',name:f.name,house:f.house,size:btn.dataset.size,price,discounted:parseMoney(price)<parseMoney(({ '3mL':f.p3,'5mL':f.p5,'10mL':f.p10 })[btn.dataset.size])});
         finderTrack('scent_finder_add_to_cart',{fragrance_name:f.name,sample_size:btn.dataset.size,value:parseMoney(price),currency:'AUD'});
         trackEvent('add_to_cart',{fragrance_name:f.name,house:f.house,sample_size:btn.dataset.size,value:parseMoney(price),currency:'AUD',source:'scent_finder'});
         btn.textContent='Added ✓';setTimeout(()=>{btn.textContent=btn.dataset.size+' · '+price+' +';},1200);
@@ -973,7 +983,7 @@
   function attachCardListeners(){
     document.querySelectorAll('[data-copy]').forEach(btn=>{ if(btn.dataset.bound) return; btn.dataset.bound='1'; btn.addEventListener('click',async()=>{ try{ await navigator.clipboard.writeText(btn.dataset.copy); btn.textContent='Copied'; setTimeout(()=>btn.textContent='Copy name',1200); }catch(e){} }); });
     document.querySelectorAll('.mini-link').forEach(link=>{ if(link.dataset.bound) return; link.dataset.bound='1'; link.addEventListener('click',()=>trackEvent('external_fragrantica_click', { link_text: link.textContent || 'Fragrantica' })); });
-    document.querySelectorAll('.price-add').forEach(btn=>{ if(btn.dataset.bound) return; btn.dataset.bound='1'; btn.addEventListener('click',()=>{ addToCart({type:'sample',name:btn.dataset.name,house:btn.dataset.house,size:btn.dataset.size,price:btn.dataset.price}); trackEvent('add_to_cart', { fragrance_name: btn.dataset.name, house: btn.dataset.house, sample_size: btn.dataset.size, value: parseMoney(btn.dataset.price), currency: 'AUD' }); btn.classList.add('added'); const label=btn.querySelector('small'); const old=label ? label.textContent : ''; if(label) label.textContent='added'; setTimeout(()=>{btn.classList.remove('added'); if(label) label.textContent=old;},900); }); });
+    document.querySelectorAll('.price-add').forEach(btn=>{ if(btn.dataset.bound) return; btn.dataset.bound='1'; btn.addEventListener('click',()=>{ addToCart({type:'sample',name:btn.dataset.name,house:btn.dataset.house,size:btn.dataset.size,price:btn.dataset.price,discounted:parseMoney(btn.dataset.price)<parseMoney(btn.dataset.originalPrice)}); trackEvent('add_to_cart', { fragrance_name: btn.dataset.name, house: btn.dataset.house, sample_size: btn.dataset.size, value: parseMoney(btn.dataset.price), currency: 'AUD' }); btn.classList.add('added'); const label=btn.querySelector('small'); const old=label ? label.textContent : ''; if(label) label.textContent='added'; setTimeout(()=>{btn.classList.remove('added'); if(label) label.textContent=old;},900); }); });
   }
   function findFragranceByToken(token){
     const raw = String(token || '').trim();
@@ -1056,18 +1066,56 @@
     document.querySelectorAll('.pack-add').forEach(btn=>{ if(btn.dataset.bound) return; btn.dataset.bound='1'; btn.addEventListener('click',()=>{ addToCart({type:'pack',name:btn.dataset.pack,size:'Pack',price:btn.dataset.price,house:'Curated discovery pack'}); trackEvent('discovery_pack_add', { pack_name: btn.dataset.pack, value: parseMoney(btn.dataset.price), currency: 'AUD' }); btn.textContent='Added to cart'; setTimeout(()=>btn.textContent='Add pack',1000); }); });
   }
   function addToCart(item){ cart.push(item); updateCart(); }
+  function updateDeliveryPrices(){
+    document.querySelectorAll('[data-delivery-price]').forEach(el=>el.textContent=formatMoney(delivery.price(el.dataset.deliveryPrice,settings)));
+    if($('heroPostage')) $('heroPostage').textContent=formatMoney(delivery.price('untracked',settings))+' / '+formatMoney(delivery.price('express',settings));
+  }
+  function promoResult(){
+    return promotions.calculate(activePromo,cart.map(item=>({type:item.type,price:parseMoney(item.price),discounted:item.discounted===true})));
+  }
+  function renderPromo(result){
+    if(!$('promoCode'))return;
+    $('promoDiscountLabel').hidden=$('promoDiscountTotal').hidden=!result.applied;
+    if(result.applied){$('promoDiscountLabel').textContent=activePromo.code+' discount';$('promoDiscountTotal').textContent='−'+formatMoney(result.discount);}
+    $('promoTerms').hidden=!activePromo;
+    $('promoTerms').textContent=activePromo?promotions.describe(activePromo)+(activePromo.expires?' Valid through '+activePromo.expires+' (Sydney time).':''):' ';
+    $('promoStatus').textContent=promoFailure||(activePromo?result.message:'');
+    $('promoStatus').classList.toggle('success',result.applied&&!promoFailure);
+    $('removePromo').hidden=!activePromo&&!$('promoCode').value.trim();
+  }
+  function removePromotion(clearInput=true){
+    promoRequest++;activePromo=null;promoFailure='';$('applyPromo').disabled=false;
+    if(clearInput)$('promoCode').value='';
+    updateCart();
+  }
+  async function applyPromotion(){
+    const id=++promoRequest, code=promotions.code($('promoCode').value);
+    activePromo=null;promoFailure='Checking code…';$('applyPromo').disabled=true;updateCart();
+    try{
+      const rule=await promotions.lookup(settings.adminWriteEndpoint||settings.settingsJsonEndpoint,code);
+      if(id!==promoRequest)return;
+      activePromo=rule;promoFailure='';$('promoCode').value=rule.code;
+      trackEvent('promotion_applied',{promotion_code:rule.code});
+    }catch(e){if(id!==promoRequest)return;promoFailure=e.message||'Unable to check the code.';}
+    finally{if(id===promoRequest){$('applyPromo').disabled=false;updateCart();}}
+  }
   function buildOrderMessage(){
-    const postage=Number(settings.expressPostage||10); if(!cart.length) return `Hi DeadEnd Scents, I’d like to order some samples:\n\nNo samples added yet.\n\nPostage: $${postage} express postage Australia wide\nPackaging: glass vials\n\nDelivery name/address:`;
-    const lines=cart.map((item,idx)=>`${idx+1}. ${item.name}${item.house?' - '+item.house:''} — ${item.size} (${item.price})`); const samples=cart.reduce((sum,item)=>sum+parseMoney(item.price),0); const total=samples+postage;
-    return `Hi DeadEnd Scents, I’d like to order these samples:\n\n${lines.join('\n')}\n\nSamples total: ${formatMoney(samples)}\nExpress postage: ${formatMoney(postage)}\nEstimated total: ${formatMoney(total)}\n\nPack selections (if using a flexible pack):\n\nDelivery name/address:`;
+    const postage=delivery.price(deliveryMethod,settings);
+    const selection=delivery.label(deliveryMethod);
+    const contact=deliveryMethod==='pickup'?'Pickup name / preferred collection time:':'Delivery name/address:';
+    const lines=cart.map((item,idx)=>`${idx+1}. ${item.name}${item.house?' - '+item.house:''} — ${item.size} (${item.price})${item.discounted?' [Discounted sample]':''}`);
+    const samples=cart.reduce((sum,item)=>sum+parseMoney(item.price),0);
+    const promo=promoResult();
+    const total=cart.length?Math.max(0,samples+postage-promo.discount):0;
+    return `Hi DeadEnd Scents, I’d like to order these samples:\n\n${lines.length?lines.join('\n'):'No samples added yet.'}\n\nSamples total: ${formatMoney(samples)}${promo.applied?`\nPromo code: ${activePromo.code}\nPromo discount: -${formatMoney(promo.discount)}`:''}\nDelivery method: ${selection}\nPostage: ${formatMoney(cart.length?postage:0)}\nEstimated total: ${formatMoney(total)}\n\nPack selections (if using a flexible pack):\n\n${contact}`;
   }
   function updateCart(){
-    const cartItems=$('cartItems'), orderText=$('orderText'), cartTotal=$('cartTotal'), sendWhatsappCart=$('sendWhatsappCart'), sendMessengerCart=$('sendMessengerCart'); const postage=Number(settings.expressPostage||10); const samples=cart.reduce((sum,item)=>sum+parseMoney(item.price),0); const total=cart.length?samples+postage:0; cartTotal.textContent=formatMoney(total); if(floatingCartCount) floatingCartCount.textContent=String(cart.length); if($('headerCartCount')) $('headerCartCount').textContent=String(cart.length); if(floatingCartTotal) floatingCartTotal.textContent=formatMoney(total); if(floatingCart) floatingCart.classList.toggle('has-items', cart.length>0);
+    const cartItems=$('cartItems'), orderText=$('orderText'), cartTotal=$('cartTotal'), sendWhatsappCart=$('sendWhatsappCart'), sendMessengerCart=$('sendMessengerCart'); const postage=delivery.price(deliveryMethod,settings); const samples=cart.reduce((sum,item)=>sum+parseMoney(item.price),0); const promo=promoResult(); const total=cart.length?Math.max(0,samples+postage-promo.discount):0; renderPromo(promo); cartTotal.textContent=formatMoney(total); $('sampleSubtotal').textContent=formatMoney(samples); $('deliveryChargeLabel').textContent=delivery.label(deliveryMethod); $('deliveryCharge').textContent=formatMoney(cart.length?postage:0); if(floatingCartCount) floatingCartCount.textContent=String(cart.length); if($('headerCartCount')) $('headerCartCount').textContent=String(cart.length); if(floatingCartTotal) floatingCartTotal.textContent=formatMoney(total); if(floatingCart) floatingCart.classList.toggle('has-items', cart.length>0);
     if(!cart.length){ cartItems.className='cart-items empty-cart'; cartItems.innerHTML='No samples added yet.'; }
     else { cartItems.className='cart-items'; cartItems.innerHTML=cart.map((item,idx)=>`<div class="cart-line"><div><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.size)} · ${escapeHtml(item.price)}${item.house?` · ${escapeHtml(item.house)}`:''}</span></div><button type="button" class="remove-item" data-index="${idx}" aria-label="Remove ${escapeAttr(item.name)}">×</button></div>`).join(''); document.querySelectorAll('.remove-item').forEach(btn=>btn.addEventListener('click',()=>{ const removed=cart[Number(btn.dataset.index)]; cart.splice(Number(btn.dataset.index),1); trackEvent('remove_from_cart', { item_name: removed ? removed.name : '', sample_size: removed ? removed.size : '' }); updateCart(); })); }
     const message=buildOrderMessage(); orderText.value=message; if(sendWhatsappCart){ const base=(settings.whatsAppUrl||'https://wa.me/61434432948').split('?')[0]; sendWhatsappCart.href=`${base}?text=${encodeURIComponent(message)}`; } if(sendMessengerCart){ sendMessengerCart.href=(settings.facebookMessengerUrl||'https://m.me/nickstreet09/'); sendMessengerCart.dataset.orderMessage=message; }
   }
-  function formatMoney(value){ return `$${Math.round(value*100)/100}`.replace('.00',''); }
+  function formatMoney(value){ return money(value); }
   function escapeHtml(value){ return String(value).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
   function escapeAttr(value){ return escapeHtml(value).replace(/`/g,'&#96;'); }
   function injectSeoSchema(){
@@ -1232,7 +1280,7 @@
   }));
   const messengerCheckout=$('sendMessengerCart'); if(messengerCheckout) messengerCheckout.addEventListener('click',()=>{if(cart.length) trackEvent('messenger_order_click',{cart_items:cart.length,cart_value:cart.reduce((n,item)=>n+parseMoney(item.price),0),currency:'AUD'});});
   const copyOrderBtn=$('copyOrder'); if(copyOrderBtn) copyOrderBtn.addEventListener('click',async()=>{ try{ await navigator.clipboard.writeText($('orderText').value); copyOrderBtn.textContent='Copied'; trackEvent('copy_order_message', { cart_items: cart.length }); setTimeout(()=>copyOrderBtn.textContent='Copy order',1400); }catch(e){ $('orderText').select(); document.execCommand('copy'); } });
-  const clearCart=$('clearCart'); if(clearCart) clearCart.addEventListener('click',()=>{ trackEvent('clear_cart', { cart_items: cart.length }); cart.length=0; updateCart(); });
+  const clearCart=$('clearCart'); if(clearCart) clearCart.addEventListener('click',()=>{ trackEvent('clear_cart', { cart_items: cart.length }); cart.length=0; removePromotion(); });
   if(floatingCart) floatingCart.addEventListener('click',()=>{ trackEvent('floating_cart_click', { cart_items: cart.length }); const order=$('order'); if(order) order.scrollIntoView({behavior:'smooth',block:'start'}); });
 
   const hamburger=document.querySelector('.hamburger');
@@ -1248,5 +1296,10 @@
     }));
   }
 
+  $('promoCode').addEventListener('input',()=>{if(activePromo||promoFailure||$('applyPromo').disabled)removePromotion(false);else renderPromo(promoResult());});
+  $('promoCode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyPromotion();}});
+  $('applyPromo').addEventListener('click',applyPromotion);
+  $('removePromo').addEventListener('click',()=>removePromotion());
+  $('deliveryOptions').addEventListener('change',e=>{ if(e.target.name!=='deliveryMethod')return; deliveryMethod=delivery.normalize(e.target.value)||'express'; updateCart(); trackEvent('delivery_method_selected',{delivery_method:deliveryMethod,postage:delivery.price(deliveryMethod,settings)}); });
   init();
 })();
