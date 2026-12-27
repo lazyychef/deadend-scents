@@ -1,5 +1,74 @@
 (() => {
   'use strict';
+  // Shared admin-only environment marker. No API or business logic changes.
+  document.documentElement.classList.add('deadend-admin-identity');
+  if(!document.title.startsWith('ADMIN | '))document.title='ADMIN | '+document.title;
+  const identityStyle=document.createElement('style');
+  identityStyle.id='deadend-admin-identity-style';
+  identityStyle.textContent=`
+    html.deadend-admin-identity{scroll-padding-top:106px}
+    .deadend-admin-identity .admin-header,
+    .deadend-admin-identity .admin-header.compact{
+      background:#192c20!important;color:#fcf3df!important;
+      border-bottom:0!important
+    }
+    .deadend-admin-identity .admin-header h1{color:#fcf3df!important}
+    .deadend-admin-identity .admin-header .eyebrow{color:#f6bd36!important}
+    .deadend-admin-identity .admin-header .muted{color:#e6dcc6!important}
+    .deadend-admin-identity .admin-header .admin-logo{
+      border-color:#9c9c7e!important
+    }
+    .deadend-admin-identity .admin-environment-bar{
+      display:flex;align-items:center;justify-content:space-between;
+      gap:8px;min-height:34px;padding:0 max(var(--admin-pad,12px),calc((100% - var(--admin-width,1480px))/2));
+      background:#efb125;color:#192c20;border-bottom:1px solid #d69914;
+      font:800 11px/1.2 Inter,Arial,sans-serif
+    }
+    .deadend-admin-identity .admin-environment-label{
+      display:flex;align-items:center;gap:7px;letter-spacing:.06em;
+      white-space:nowrap
+    }
+    .deadend-admin-identity .admin-environment-label::before{
+      content:"";display:block;width:8px;height:8px;flex:none;
+      background:#192c20;transform:rotate(45deg)
+    }
+    .deadend-admin-identity .admin-environment-links{
+      display:flex;align-items:center;gap:14px;flex-shrink:0
+    }
+    .deadend-admin-identity .admin-environment-links a{
+      display:inline-flex;align-items:center;min-height:34px;padding:0;
+      color:#192c20!important;background:transparent!important;
+      font:800 11px/1.2 Inter,Arial,sans-serif;letter-spacing:0;
+      text-transform:none;text-decoration:underline;text-underline-offset:3px;
+      white-space:nowrap;border:0
+    }
+    .deadend-admin-identity .admin-environment-links a:hover{
+      background:transparent!important;color:#192c20!important;text-decoration-thickness:2px
+    }
+    .deadend-admin-identity .admin-environment-links a:focus-visible{
+      outline:2px solid #192c20;outline-offset:2px
+    }
+    .deadend-admin-identity .admin-v34-nav .admin-nav-menu{
+      max-height:calc(100vh - 120px);max-height:calc(100dvh - 120px)
+    }
+    @media(max-width:760px){
+      html.deadend-admin-identity{scroll-padding-top:100px}
+      .deadend-admin-identity .admin-environment-bar{padding:0 10px;gap:5px;font-size:10px}
+      .deadend-admin-identity .admin-environment-label{gap:5px;letter-spacing:.025em}
+      .deadend-admin-identity .admin-environment-label::before{width:7px;height:7px}
+      .deadend-admin-identity .admin-environment-links{gap:9px}
+      .deadend-admin-identity .admin-environment-links a{font-size:10px}
+      .deadend-admin-identity .admin-v34-nav .admin-nav-menu{
+        max-height:calc(100vh - 100px);max-height:calc(100dvh - 100px)
+      }
+    }
+    @media(max-width:320px){
+      .deadend-admin-identity .admin-environment-bar{flex-wrap:wrap;gap:0 8px;padding-block:3px}
+      .deadend-admin-identity .admin-environment-links{gap:8px}
+      html.deadend-admin-identity{scroll-padding-top:116px}
+    }
+  `;
+  document.head.appendChild(identityStyle);
   const page=(location.pathname.split('/').pop()||'index.html').toLowerCase();
   const groups=[
     ['Home', [['index.html','Dashboard','⌂']]],
@@ -25,6 +94,10 @@
     <button class="admin-nav-toggle" type="button" aria-expanded="false" aria-controls="adminNavMenu"><span>Menu</span><span aria-hidden="true">☰</span></button>
     <div class="admin-nav-menu" id="adminNavMenu">${full}<div class="admin-nav-group admin-nav-external"><span class="admin-nav-group-title">Site</span><a href="../index.html"><b>↗</b><span>Public site</span></a></div></div>
   </div>`;
+  const environmentBar=document.createElement('div');
+  environmentBar.className='admin-environment-bar';
+  environmentBar.innerHTML='<span class="admin-environment-label">ADMIN · LIVE DATABASE</span><div class="admin-environment-links"><a href="../">Live site <span aria-hidden="true">↗</span></a><a href="../preview-v2/">Preview <span aria-hidden="true">↗</span></a></div>';
+  nav.prepend(environmentBar);
   const header=document.querySelector('.admin-header');
   if(header)header.insertAdjacentElement('afterend',nav);else document.body.insertAdjacentElement('afterbegin',nav);
   const toggle=nav.querySelector('.admin-nav-toggle');
