@@ -11,7 +11,7 @@
     controls.innerHTML = '<button class="pack-slider-btn pack-prev" type="button" aria-label="Previous discovery pack">‹</button><button class="pack-slider-btn pack-next" type="button" aria-label="Next discovery pack">›</button>';
     section.appendChild(controls);
     const dots = document.createElement('div'); dots.className='pack-slider-dots'; section.appendChild(dots);
-    const benefits = document.createElement('div'); benefits.className='pack-benefits'; benefits.innerHTML='<span>▣ &nbsp;5 samples per pack</span><span>♙ &nbsp;3mL each</span><span>▱ &nbsp;$10 express shipping</span>'; section.appendChild(benefits);
+    const benefits = document.createElement('div'); benefits.className='pack-benefits'; benefits.innerHTML='<span>▣ &nbsp;5 samples per pack</span><span>♙ &nbsp;3mL each</span><span>▱ &nbsp;Pickup &amp; postage options</span>'; section.appendChild(benefits);
     const rebuildDots=()=>{ dots.innerHTML=''; cards().forEach((_,i)=>{const b=document.createElement('button');b.type='button';b.className='pack-slider-dot'+(i===0?' is-active':'');b.setAttribute('aria-label',`Go to discovery pack ${i+1}`);b.addEventListener('click',()=>cards()[i]?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'start'}));dots.appendChild(b);}); };
     rebuildDots();
     const step=()=>{const c=cards()[0];return c ? c.getBoundingClientRect().width + parseFloat(getComputedStyle(grid).columnGap||getComputedStyle(grid).gap||0) : grid.clientWidth};
