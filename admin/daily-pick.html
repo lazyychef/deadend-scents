@@ -6,7 +6,32 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Daily Pick · DeadEnd Scents Admin</title>
   <link rel="stylesheet" href="admin.css?v=3.0">
-<script src="admin-data.js?v=3.0"></script><style>#usageTracker [hidden]{display:none!important}</style></head>
+<script src="admin-data.js?v=3.0"></script>
+<style>
+  .daily-pick-page [hidden]{display:none!important}
+  #usageTracker .section-head{margin-bottom:8px}
+  .tracker-login{max-width:680px}
+  .tracker-login label>span,.scent-search-label{display:block;color:var(--de-muted);font-size:11px;font-weight:800;letter-spacing:.045em;text-transform:uppercase;margin-bottom:4px}
+  .tracker-login-row,.scent-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
+  #trackerKey,#scentSearch{width:100%;min-width:0;font-size:16px!important}
+  .tracker-remember{display:flex;align-items:flex-start;gap:8px;margin:9px 0 3px;font-size:13px;font-weight:650;cursor:pointer}
+  .tracker-remember input{width:18px;height:18px;flex:none;margin:1px 0 0}
+  .tracker-help{margin:4px 0 0;color:var(--de-muted);font-size:12px;line-height:1.4}
+  .tracker-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .quick-scent{border-top:5px solid var(--de-rust)!important}
+  .scent-search-row{max-width:720px}
+  .scent-results-meta{margin:9px 0;color:var(--de-muted);font-size:13px}
+  .scent-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .scent-result{min-width:0;min-height:56px;border:1px solid var(--de-line);background:#fffaf0;color:var(--de-green);padding:10px 12px;text-align:left;font:inherit;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;align-items:center;cursor:pointer}
+  .scent-result strong,.scent-result span{display:block;overflow-wrap:anywhere}
+  .scent-result strong{font-size:15px;line-height:1.25}
+  .scent-result span{font-size:12px;color:var(--de-muted);margin-top:2px}
+  .scent-result em{font-style:normal;font-weight:800;font-size:12px;color:var(--de-rust);white-space:nowrap}
+  .scent-result:hover,.scent-result:focus-visible{border-color:var(--de-rust);outline:2px solid var(--de-rust);outline-offset:1px}
+  #pickStatus{margin-top:9px;margin-bottom:0}
+  @media(max-width:900px){.scent-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:560px){.scent-results{grid-template-columns:1fr}.tracker-login-row{grid-template-columns:1fr}.tracker-login-row .button{justify-content:center}.tracker-actions .button{flex:1 1 auto} .scent-result{min-height:56px}}
+</style></head>
 <body class="daily-pick-page">
 <header class="admin-shell admin-header compact">
   <a class="admin-logo" href="../index.html" aria-label="DeadEnd Scents home"><img src="../assets/deadend-logo.png" alt="DeadEnd Scents"></a>
@@ -16,11 +41,34 @@
   <section class="admin-panel" id="usageTracker">
     <div class="section-head"><div><p class="eyebrow">2027 tracker</p><h2>Fragrance Usage</h2></div><a class="button" id="trackerSheetLink" target="_blank" rel="noopener noreferrer" hidden>Open spreadsheet</a></div>
     <p id="trackerStatus" class="status-strip" role="status">Connect to use wear history in Daily Pick and log your selection.</p>
-    <div class="daily-form-grid" id="trackerConnectFields">
-      <label><span>Tracker access key</span><input id="trackerKey" type="password" autocomplete="off" placeholder="Your private tracker key"></label>
-    </div>
-    <div class="form-actions"><button type="button" id="trackerConnect" class="button primary">Connect tracker</button><button type="button" id="trackerDisconnect" class="button" hidden>Disconnect</button><button type="button" id="trackerRefresh" class="button" hidden>Refresh rotation</button></div>
+    <form class="tracker-login" id="trackerConnectFields" autocomplete="on" method="post" action="#">
+      <input type="hidden" name="username" autocomplete="username" value="DeadEnd Daily Pick">
+      <label for="trackerKey"><span>Tracker access key</span></label>
+      <div class="tracker-login-row">
+        <input id="trackerKey" name="password" type="password" disabled autocomplete="current-password" placeholder="Your private tracker key" aria-describedby="trackerHelp">
+        <button type="submit" id="trackerConnect" class="button primary" disabled>Connect tracker</button>
+      </div>
+      <label class="tracker-remember"><input id="trackerRemember" type="checkbox"> Keep connected in this tab for up to 12 hours</label>
+      <p class="tracker-help" id="trackerHelp">Personal devices only. Save the key in your password manager for new visits. We never save it permanently in the website.</p>
+    </form>
+    <div class="tracker-actions"><button type="button" id="trackerRetry" class="button" hidden>Retry saved connection</button><button type="button" id="trackerForget" class="button" hidden>Forget connection</button><button type="button" id="trackerDisconnect" class="button" hidden>Disconnect &amp; forget</button><button type="button" id="trackerRefresh" class="button" hidden>Refresh rotation</button></div>
   </section>
+  <section class="admin-panel quick-scent" id="quickScent">
+    <div class="section-head"><div><p class="eyebrow">Scent of the day</p><h2>Find your fragrance</h2></div></div>
+    <label for="scentSearch" class="scent-search-label">Search by fragrance or house</label>
+    <div class="scent-search-row"><input id="scentSearch" type="search" placeholder="e.g. Masa, Bujairami, Bois Imperial" autocomplete="off" spellcheck="false"><button type="button" id="clearScentSearch" class="button" disabled>Clear</button></div>
+    <p id="scentResultsMeta" class="scent-results-meta" role="status">Loading your catalogue…</p>
+    <div id="scentResults" class="scent-results" aria-label="Matching fragrances"></div>
+  </section>
+
+  <section id="pickPanel" class="admin-panel daily-result" hidden>
+    <p class="eyebrow">Today's pick</p>
+    <div id="mainPick"></div>
+    <div class="form-actions"><button id="wearButton" class="button primary" type="button" disabled>✓ Log as today’s scent</button><button id="rerollButton" class="button" type="button">🎲 Pick again</button></div>
+    <p id="pickStatus" class="status-strip" role="status" hidden></p>
+    <h3 id="alternativesTitle" hidden>Other good options</h3><div id="alternatives" class="daily-alternatives"></div>
+  </section>
+
   <section class="admin-panel daily-controls">
     <div class="section-head"><div><p class="eyebrow">This morning</p><h2>What does today look like?</h2></div><button id="refreshWeather" class="button" type="button">Refresh weather</button></div>
     <div id="weatherCard" class="weather-card"><strong>Loading weather…</strong><span id="weatherStatus">Sydney weather will load automatically when configured.</span></div>
@@ -31,24 +79,16 @@
       <label><span>Mood / direction</span><select id="mood"><option value="">No preference</option><option>Fresh and clean</option><option>Easy / versatile</option><option>Warm and cosy</option><option>Dark / bold</option><option>Sweet</option><option>Something different</option></select></label>
     </div>
     <div class="form-actions"><button id="pickButton" class="button primary" type="button">Pick my fragrance</button><button id="surpriseButton" class="button" type="button">🎲 Surprise me</button></div>
-    <div class="daily-form-grid"><label><span>Or choose a fragrance yourself</span><select id="manualScent"><option value="">Choose from catalogue</option></select></label></div>
     <p id="dailyStatus" class="status-strip">Loading your catalogue…</p>
-  </section>
-
-  <section id="pickPanel" class="admin-panel daily-result" hidden>
-    <p class="eyebrow">Today's pick</p>
-    <div id="mainPick"></div>
-    <div class="form-actions"><button id="wearButton" class="button primary" type="button" disabled>✓ Log as today’s scent</button><button id="rerollButton" class="button" type="button">🎲 Pick again</button></div>
-    <h3>Other good options</h3><div id="alternatives" class="daily-alternatives"></div>
   </section>
 
   <section class="admin-panel" id="wear-intelligence">
     <div class="section-head"><div><p class="eyebrow">Wear Intelligence</p><h2>Your rotation</h2></div></div>
     <div class="quick-stats daily-kpis"><article><span>Wears logged</span><strong id="wearCount">0</strong></article><article><span>This month</span><strong id="wearMonth">0</strong></article><article><span>Most worn</span><strong id="mostWorn">—</strong></article><article><span>Neglected</span><strong id="neglectedCount">—</strong></article></div>
-    <div class="daily-two-col"><div><h3>Recent wears</h3><div id="recentWears" class="mini-list"><div class="empty">No wears logged yet.</div></div></div><div><h3>Try something forgotten</h3><div id="neglected" class="mini-list"><div class="empty">Loading…</div></div></div>
+    <div class="daily-two-col"><div><h3>Recent wears</h3><div id="recentWears" class="mini-list"><div class="empty">No wears logged yet.</div></div></div><div><h3>Try something forgotten</h3><div id="neglected" class="mini-list"><div class="empty">Loading…</div></div></div></div>
   </section>
 </main>
 <script src="admin-write.js?v=2.1"></script>
-<script src="daily-pick.js?v=3.10-usage2027"></script>
+<script src="daily-pick.js?v=3.10.1-quick-scent"></script>
 <script src="admin-shell.js?v=3.0"></script>
 </body></html>
