@@ -6,13 +6,21 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Daily Pick · DeadEnd Scents Admin</title>
   <link rel="stylesheet" href="admin.css?v=3.0">
-<script src="admin-data.js?v=3.0"></script></head>
+<script src="admin-data.js?v=3.0"></script><style>#usageTracker [hidden]{display:none!important}</style></head>
 <body class="daily-pick-page">
 <header class="admin-shell admin-header compact">
   <a class="admin-logo" href="../index.html" aria-label="DeadEnd Scents home"><img src="../assets/deadend-logo.png" alt="DeadEnd Scents"></a>
   <div><p class="eyebrow">DeadEnd Intelligence · Daily Pick</p><h1>Daily Pick</h1><p class="muted">Let your catalogue, weather and plans choose today's fragrance.</p></div>
 </header>
 <main class="admin-shell">
+  <section class="admin-panel" id="usageTracker">
+    <div class="section-head"><div><p class="eyebrow">2027 tracker</p><h2>Fragrance Usage</h2></div><a class="button" id="trackerSheetLink" target="_blank" rel="noopener noreferrer" hidden>Open spreadsheet</a></div>
+    <p id="trackerStatus" class="status-strip" role="status">Connect to use wear history in Daily Pick and log your selection.</p>
+    <div class="daily-form-grid" id="trackerConnectFields">
+      <label><span>Tracker access key</span><input id="trackerKey" type="password" autocomplete="off" placeholder="Your private tracker key"></label>
+    </div>
+    <div class="form-actions"><button type="button" id="trackerConnect" class="button primary">Connect tracker</button><button type="button" id="trackerDisconnect" class="button" hidden>Disconnect</button><button type="button" id="trackerRefresh" class="button" hidden>Refresh rotation</button></div>
+  </section>
   <section class="admin-panel daily-controls">
     <div class="section-head"><div><p class="eyebrow">This morning</p><h2>What does today look like?</h2></div><button id="refreshWeather" class="button" type="button">Refresh weather</button></div>
     <div id="weatherCard" class="weather-card"><strong>Loading weather…</strong><span id="weatherStatus">Sydney weather will load automatically when configured.</span></div>
@@ -23,13 +31,14 @@
       <label><span>Mood / direction</span><select id="mood"><option value="">No preference</option><option>Fresh and clean</option><option>Easy / versatile</option><option>Warm and cosy</option><option>Dark / bold</option><option>Sweet</option><option>Something different</option></select></label>
     </div>
     <div class="form-actions"><button id="pickButton" class="button primary" type="button">Pick my fragrance</button><button id="surpriseButton" class="button" type="button">🎲 Surprise me</button></div>
+    <div class="daily-form-grid"><label><span>Or choose a fragrance yourself</span><select id="manualScent"><option value="">Choose from catalogue</option></select></label></div>
     <p id="dailyStatus" class="status-strip">Loading your catalogue…</p>
   </section>
 
   <section id="pickPanel" class="admin-panel daily-result" hidden>
     <p class="eyebrow">Today's pick</p>
     <div id="mainPick"></div>
-    <div class="form-actions"><button id="wearButton" class="button primary" type="button">✓ Wearing this today</button><button id="rerollButton" class="button" type="button">🎲 Pick again</button></div>
+    <div class="form-actions"><button id="wearButton" class="button primary" type="button" disabled>✓ Log as today’s scent</button><button id="rerollButton" class="button" type="button">🎲 Pick again</button></div>
     <h3>Other good options</h3><div id="alternatives" class="daily-alternatives"></div>
   </section>
 
@@ -40,6 +49,6 @@
   </section>
 </main>
 <script src="admin-write.js?v=2.1"></script>
-<script src="daily-pick.js?v=3.0"></script>
+<script src="daily-pick.js?v=3.10-usage2027"></script>
 <script src="admin-shell.js?v=3.0"></script>
 </body></html>
