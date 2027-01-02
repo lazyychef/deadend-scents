@@ -1,0 +1,81 @@
+:root{color-scheme:light;--ql-bg:#f8f1df;--ql-panel:#fffaf0;--ql-green:#192c20;--ql-muted:#685f50;--ql-line:#cabb9c;--ql-gold:#efb125;--ql-rust:#aa3b1b;--ql-width:650px}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding-top:18px}
+body{margin:0;background:var(--ql-bg);color:var(--ql-green);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%;min-width:0}
+button,input{font:inherit}
+a{color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.48;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--ql-rust);outline-offset:3px}
+.ql-header{background:var(--ql-green);color:var(--ql-bg);border-bottom:4px solid var(--ql-gold);padding-top:env(safe-area-inset-top,0px)}
+.ql-header-inner{max-width:var(--ql-width);margin:auto;padding:11px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ql-brand{display:flex;align-items:center;gap:10px;text-decoration:none;min-width:0;font-weight:800;font-size:16px;letter-spacing:-.035em;line-height:1.2}
+.ql-brand img{object-fit:contain;border:1px solid #b1a37f;border-radius:50%;flex:none}
+.ql-brand small{display:block;font-size:9px;font-weight:750;color:var(--ql-gold);letter-spacing:.07em;margin-top:3px}
+.ql-signout{border:1px solid #a0987d;background:transparent;color:var(--ql-bg);min-height:44px;padding:7px 11px;font-size:12px;font-weight:700;white-space:nowrap}
+.ql-main{max-width:var(--ql-width);margin:auto;padding:20px 16px 32px}
+.ql-title-row,.ql-section-heading,.ql-today-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ql-date,.ql-kicker{margin:0 0 4px;color:var(--ql-rust);font-size:11px;font-weight:800;letter-spacing:.055em;text-transform:uppercase}
+h1,h2,p{margin:0}h1{font-size:35px;line-height:1.06;letter-spacing:-.055em;font-weight:850}h2{font-size:20px;line-height:1.15;letter-spacing:-.035em;font-weight:800}
+.ql-link{font-weight:750;font-size:13px;white-space:nowrap;text-underline-offset:3px;padding:7px 0}
+.ql-today{border:1px solid var(--ql-line);border-top:5px solid var(--ql-gold);background:var(--ql-panel);padding:15px 13px;margin:17px 0 19px}
+.ql-today.is-logged{border-top-color:var(--ql-green)}
+.ql-today.is-logged .ql-kicker{color:var(--ql-green)}
+.ql-today h2{font-size:23px;overflow-wrap:anywhere;line-height:1.16}
+.ql-muted{font-size:13px;color:var(--ql-muted);margin-top:5px}
+.ql-today-top>div{min-width:0}
+.ql-secondary,.ql-primary{border:1px solid var(--ql-green);border-radius:0;color:var(--ql-green);background:transparent;padding:10px 14px;min-height:44px;font-weight:750;font-size:14px;line-height:1.25}
+.ql-secondary:hover{background:#ece2c9}
+.ql-primary{color:var(--ql-bg);background:var(--ql-green);width:100%;font-size:16px;min-height:50px}
+.ql-compact{padding:8px 11px;font-size:12px;min-height:44px;white-space:nowrap;flex:none}
+.ql-change{width:100%;margin-top:12px}
+.ql-notice{padding:12px;border-left:4px solid var(--ql-gold);background:var(--ql-panel);margin:-7px 0 15px;font-size:14px;overflow-wrap:anywhere}
+.ql-notice[data-kind="error"]{border-color:var(--ql-rust);color:#862d18}
+.ql-notice[data-kind="success"]{border-color:var(--ql-green)}
+.ql-picker{margin-bottom:22px}
+.ql-section-heading{margin-bottom:12px}
+.ql-search-wrap{display:flex;align-items:center;gap:10px;border:1px solid var(--ql-line);background:var(--ql-panel);padding:0 9px 0 13px;min-height:52px}
+.ql-search-wrap:focus-within{outline:2px solid var(--ql-rust);outline-offset:1px}
+.ql-search-icon{width:17px;height:17px;border:2px solid var(--ql-green);border-radius:50%;position:relative;margin-right:4px;flex:none}
+.ql-search-icon::after{content:"";position:absolute;width:8px;height:2px;background:var(--ql-green);transform:rotate(45deg);bottom:-4px;right:-6px}
+.ql-search-wrap input{min-width:0;width:100%;flex:1;height:50px;border:0;border-radius:0;background:transparent;color:var(--ql-green);font-size:16px;outline:0!important;padding:0}
+.ql-search-wrap input::-webkit-search-cancel-button{-webkit-appearance:none}
+.ql-clear{flex:none;border:0;background:none;color:var(--ql-muted);font-size:25px;width:44px;height:44px}
+.ql-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin:11px 0}
+.ql-tabs button{min-width:0;padding:8px 3px;min-height:44px;background:transparent;color:var(--ql-green);border:1px solid var(--ql-line);font-size:13px;font-weight:750}
+.ql-tabs button[aria-pressed="true"]{background:var(--ql-green);color:var(--ql-bg);border-color:var(--ql-green)}
+.ql-result-meta{margin:10px 0;color:var(--ql-muted);font-size:12px;line-height:1.4}
+.ql-results{display:grid;gap:5px}
+.ql-result{background:var(--ql-panel);border:1px solid var(--ql-line);min-height:60px;text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;color:var(--ql-green);padding:10px 12px;width:100%}
+.ql-result:hover,.ql-result[aria-pressed="true"]{background:#efe5cb;border-color:var(--ql-green)}
+.ql-result-name{font-size:16px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.ql-result-house{display:block;font-size:12px;color:var(--ql-muted);margin-top:3px;overflow-wrap:anywhere}
+.ql-result-trailing{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:13px;font-weight:750;color:var(--ql-green)}
+.ql-result-trailing b{font-size:19px;font-weight:600}
+.ql-more{width:100%;margin-top:7px}
+.ql-rotation{padding-top:17px;border-top:3px solid var(--ql-green)}
+.ql-stats{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:5px;margin:12px 0}
+.ql-stats>div{border:1px solid var(--ql-line);background:var(--ql-panel);padding:10px 9px;min-width:0}
+.ql-stats span{display:block;text-transform:uppercase;color:var(--ql-muted);font-size:10px;font-weight:800;letter-spacing:.02em}
+.ql-stats strong{font-size:27px;line-height:1.18;letter-spacing:-.04em;display:block;margin-top:5px;overflow-wrap:anywhere}
+.ql-stats .ql-top-scent{font-size:15px;line-height:1.22;letter-spacing:-.015em}
+.ql-history{border:1px solid var(--ql-line);background:var(--ql-panel)}
+.ql-history summary{font-size:14px;font-weight:800;padding:13px 12px;cursor:pointer}
+.ql-history-list{padding:0 12px 6px}
+.ql-history-entry{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--ql-line);padding:8px 0;font-size:14px}
+.ql-history-entry strong{overflow-wrap:anywhere}
+.ql-history-entry time{font-size:12px;color:var(--ql-muted);white-space:nowrap;flex:none}
+.ql-missed{display:inline-block;font-size:13px;font-weight:700;color:var(--ql-muted);margin-top:14px;text-underline-offset:3px}
+.ql-footer{font-size:11px;color:var(--ql-muted);margin-top:15px}
+.ql-dock{position:fixed;z-index:20;left:0;right:0;bottom:0;background:var(--ql-panel);border-top:4px solid var(--ql-green);box-shadow:0 -4px 19px #192c2018;padding-bottom:env(safe-area-inset-bottom,0px)}
+.ql-dock-inner{max-width:var(--ql-width);margin:auto;padding:10px 16px 13px}
+.ql-selected{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.ql-selected>div{min-width:0}
+.ql-selected strong{font-size:19px;display:block;line-height:1.12;letter-spacing:-.025em;overflow-wrap:anywhere}
+.ql-selected span{color:var(--ql-muted);font-size:13px;display:block;overflow-wrap:anywhere}
+.ql-conflict{border:1px solid var(--ql-line);border-left:4px solid var(--ql-rust);padding:8px;color:var(--ql-rust);font-size:13px;margin-bottom:9px;overflow-wrap:anywhere}
+body.has-selection .ql-main{padding-bottom:calc(220px + env(safe-area-inset-bottom,0px))}
+.ql-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(min-width:700px){.ql-main{padding:28px 24px 44px}.ql-header-inner{padding-inline:24px}.ql-dock-inner{padding:12px 24px 16px}.ql-title-row h1{font-size:42px}.ql-result{min-height:56px}}
+@media(max-width:350px){.ql-main{padding-inline:10px}.ql-header-inner{padding-inline:10px}.ql-dock-inner{padding-inline:10px}.ql-title-row h1{font-size:30px}.ql-section-heading h2{font-size:18px}.ql-link{font-size:12px}.ql-stats>div{padding:9px 5px}}

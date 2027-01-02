@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const STORE='deadend-admin-v311:session', originalFetch=window.fetch.bind(window);
-  const pages=new Set(['index.html','add-bottle.html','analytics.html','buy-scout.html','calculator.html','customers.html','daily-pick.html','features.html','intelligence.html','inventory-intelligence.html','inventory.html','orders.html','promotions.html','seo.html','settings.html','shipping.html','stocktake.html']);
+  const pages=new Set(['index.html','add-bottle.html','analytics.html','buy-scout.html','calculator.html','customers.html','daily-pick.html','quick-log.html','features.html','intelligence.html','inventory-intelligence.html','inventory.html','orders.html','promotions.html','seo.html','settings.html','shipping.html','stocktake.html']);
   const isLogin=location.pathname.endsWith('/login.html');
   const currentPage=()=>{const name=location.pathname.split('/').pop()||'index.html';return pages.has(name)?name:'index.html';};
   const returnPage=()=>{const name=new URL(location.href).searchParams.get('next')||'index.html';return pages.has(name)?name:'index.html';};
