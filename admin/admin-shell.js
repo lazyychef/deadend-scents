@@ -94,10 +94,15 @@
     <button class="admin-nav-toggle" type="button" aria-expanded="false" aria-controls="adminNavMenu"><span>Menu</span><span aria-hidden="true">☰</span></button>
     <div class="admin-nav-menu" id="adminNavMenu">${full}<div class="admin-nav-group admin-nav-external"><span class="admin-nav-group-title">Site</span><a href="../index.html"><b>↗</b><span>Public site</span></a></div></div>
   </div>`;
+  const localPreview=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
   const environmentBar=document.createElement('div');
   environmentBar.className='admin-environment-bar';
-  environmentBar.innerHTML='<span class="admin-environment-label">ADMIN · LIVE DATABASE</span><div class="admin-environment-links"><a href="../">Live site <span aria-hidden="true">↗</span></a><a href="../preview-v2/">Preview <span aria-hidden="true">↗</span></a></div>';
+  environmentBar.innerHTML=localPreview
+    ? '<span class="admin-environment-label">ADMIN · LOCAL TEST</span><div class="admin-environment-links"><a href="../">Local shop</a><a href="https://deadendscents.com/" target="_blank" rel="noopener noreferrer">Live site <span aria-hidden="true">↗</span></a><button type="button" id="adminLogout" style="font:inherit;color:inherit;background:none;border:0;text-decoration:underline;cursor:pointer;padding:8px 0">Sign out</button></div>'
+    : '<span class="admin-environment-label">ADMIN · LIVE DATABASE</span><div class="admin-environment-links"><a href="../">Live site <span aria-hidden="true">↗</span></a><a href="../preview-v2/">Preview <span aria-hidden="true">↗</span></a><button type="button" id="adminLogout" style="font:inherit;color:inherit;background:none;border:0;text-decoration:underline;cursor:pointer;padding:8px 0">Sign out</button></div>';
+
   nav.prepend(environmentBar);
+  environmentBar.querySelector('#adminLogout').onclick=()=>window.DeadEndAdminAuth.logout();
   const header=document.querySelector('.admin-header');
   if(header)header.insertAdjacentElement('afterend',nav);else document.body.insertAdjacentElement('afterbegin',nav);
   const toggle=nav.querySelector('.admin-nav-toggle');

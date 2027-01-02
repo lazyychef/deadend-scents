@@ -7,7 +7,9 @@
   <title>Promotions | DeadEnd Scents Admin</title>
   <link rel="stylesheet" href="admin.css?v=3.9">
   <link rel="stylesheet" href="promotions-v39.css?v=39">
-  <script src="admin-data.js?v=3.0"></script>
+  <meta name="referrer" content="no-referrer">
+<script src="admin-auth.js?v=3.11"></script>
+<script src="admin-data.js?v=3.11"></script>
 </head>
 <body>
   <header class="admin-shell admin-header compact">
@@ -16,12 +18,7 @@
   </header>
   <main class="admin-shell promotion-manager">
     <section class="admin-panel" id="promoUnlock">
-      <div class="section-head"><div><h2>Promotion access</h2><p class="muted">Use the promotion management key from Apps Script project settings.</p></div></div>
-      <form id="promoUnlockForm" class="unlock-form">
-        <label>Management key<input id="managementKey" type="password" required autocomplete="off" spellcheck="false"></label>
-        <button id="unlockButton" class="button primary" type="submit">Open promotions</button>
-      </form>
-      <p class="muted" id="unlockStatus" role="status"></p>
+      <div class="section-head"><div><h2>Promotions</h2><p class="muted" id="unlockStatus" role="status">Loading your promotions…</p></div><button id="unlockButton" class="button" type="button">Retry</button></div>
     </section>
     <div id="promoManager" hidden>
       <section class="admin-panel">
@@ -60,9 +57,9 @@
       <p id="promoManagerStatus" role="status" class="muted"></p>
     </div>
   </main>
-  <script src="admin-write.js?v=2.1.0"></script>
+  <script src="admin-write.js?v=3.11"></script>
   <script src="../promotion-v284.js?v=284"></script>
-  <script src="promotions.js?v=3.9"></script>
-  <script src="admin-shell.js?v=3.9"></script>
+  <script src="promotions.js?v=3.11"></script>
+  <script src="admin-shell.js?v=3.11.1"></script>
 </body>
 </html>

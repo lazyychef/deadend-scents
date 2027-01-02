@@ -6,8 +6,7 @@
  async function load(){
   state.settings=await fetch('../settings.json',{cache:'no-store'}).then(r=>r.json());
   resetForm();
-  // V3.5.2: show the last successful order history instantly, then refresh it first.
-  try{const c=JSON.parse(localStorage.getItem('deadend.orders.cache.v1')||'null');if(c&&Array.isArray(c.orders)){state.orders=c.orders;state.items=Array.isArray(c.items)?c.items:[];renderOrders();}}catch(_e){}
+  // Do not persist private order data in browser storage.
   // Do not launch three Apps Script requests at once. On mobile this was making the
   // small Orders request compete with the much larger catalogue/order-items reads.
   // V3.5.3: fetch Orders + Order Items together in one Apps Script request.
@@ -21,7 +20,7 @@
   // Live rates must never block order history or overwrite an in-progress order.
   get("settings",10000).then(d=>{if(d.settings){Object.assign(state.settings,d.settings);if(!deliveryTouched&&!state.editingId)setDelivery($("deliveryMethod").value);}}).catch(()=>{});
 }
-function cacheOrderData(){try{localStorage.setItem('deadend.orders.cache.v1',JSON.stringify({savedAt:Date.now(),orders:state.orders,items:state.items}))}catch(_e){}}
+function cacheOrderData(){}
  async function get(action, timeoutMs=15000){const ep=state.settings.adminWriteEndpoint,u=ep+(ep.includes('?')?'&':'?')+'action='+encodeURIComponent(action)+'&t='+Date.now();const c=new AbortController(),timer=setTimeout(()=>c.abort(),timeoutMs);try{const r=await fetch(u,{cache:'no-store',signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){if(e&&e.name==='AbortError')throw new Error(action+' request timed out');throw e}finally{clearTimeout(timer)}}
  async function loadCatalogue(){const d=await get('catalogue',20000);state.catalogue=d.items||[];calc()}
  async function loadOrders(){const d=await get('orders');state.orders=d.items||[];renderOrders();cacheOrderData()}
