@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#192c20">
+  <meta name="apple-mobile-web-app-title" content="Scent Log">
+  <title>Quick Log · DeadEnd Scents Admin</title>
+  <link rel="apple-touch-icon" href="../assets/deadend-logo.png">
+  <link rel="stylesheet" href="quick-log.css?v=3.13">
+  <script src="admin-auth.js?v=3.13"></script>
+</head>
+<body>
+<header class="ql-header">
+  <div class="ql-header-inner">
+    <a class="ql-brand" href="index.html" aria-label="DeadEnd Scents admin dashboard">
+      <img src="../assets/deadend-logo.png" width="40" height="40" alt="">
+      <span>DeadEnd Scents<small>PRIVATE ADMIN</small></span>
+    </a>
+    <button class="ql-signout" type="button" id="signOut">Sign out</button>
+  </div>
+</header>
+<main class="ql-main">
+  <div class="ql-title-row">
+    <div><p class="ql-date" id="todayDate">Loading Sydney date…</p><h1>Quick Log</h1></div>
+    <a class="ql-link" href="daily-pick.html">Daily Pick ↗</a>
+  </div>
+  <section class="ql-today" aria-labelledby="todayHeading" id="todayPanel">
+    <div class="ql-today-top">
+      <div><p class="ql-kicker">SCENT OF THE DAY</p><h2 id="todayHeading">Loading tracker…</h2><p id="todayDetail" class="ql-muted"></p></div>
+      <button class="ql-secondary ql-compact" id="refresh" type="button">Refresh</button>
+    </div>
+    <button class="ql-secondary ql-change" id="changeToday" type="button" hidden>Change today’s scent</button>
+  </section>
+  <div id="notice" class="ql-notice" role="status" aria-live="polite" hidden></div>
+
+  <section class="ql-picker" aria-labelledby="pickHeading">
+    <div class="ql-section-heading"><h2 id="pickHeading">Find your fragrance</h2><button class="ql-secondary ql-compact" id="surprise" type="button" disabled>Surprise me</button></div>
+    <label class="ql-sr" for="scentSearch">Search fragrance or house</label>
+    <div class="ql-search-wrap">
+      <span class="ql-search-icon" aria-hidden="true"></span>
+      <input type="search" id="scentSearch" placeholder="Search fragrance or house" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" disabled>
+      <button class="ql-clear" type="button" id="clearSearch" hidden aria-label="Clear search">×</button>
+    </div>
+    <div class="ql-tabs" id="tabs" role="group" aria-label="Fragrance filters">
+      <button type="button" data-filter="recent" aria-pressed="true" disabled>Recent</button>
+      <button type="button" data-filter="favourites" aria-pressed="false" disabled>Favourites</button>
+      <button type="button" data-filter="all" aria-pressed="false" disabled>All scents</button>
+    </div>
+    <p class="ql-result-meta" id="resultsMeta" role="status">Connecting to your catalogue…</p>
+    <div class="ql-results" id="results" aria-label="Fragrance choices"></div>
+    <button class="ql-secondary ql-more" type="button" id="showMore" hidden>Show more</button>
+  </section>
+
+  <section class="ql-rotation" aria-labelledby="rotationHeading">
+    <div class="ql-section-heading"><h2 id="rotationHeading">Your 2027 rotation</h2><a class="ql-link" href="daily-pick.html#wear-intelligence">Full history ↗</a></div>
+    <div class="ql-stats">
+      <div><span>Last 7 days</span><strong id="weeklyWears">—</strong></div>
+      <div><span>Year to date</span><strong id="yearWears">—</strong></div>
+      <div><span>Most worn</span><strong id="topScent" class="ql-top-scent">—</strong></div>
+    </div>
+    <details class="ql-history" id="historyDetail"><summary>Recent wear history</summary><div id="history" class="ql-history-list"><p class="ql-muted">Loading…</p></div></details>
+    <a class="ql-missed" href="" id="editSheet" target="_blank" rel="noopener noreferrer" hidden>Missed a day? Edit the private tracker ↗</a>
+  </section>
+  <footer class="ql-footer">Fragrance Usage 2027</footer>
+</main>
+<section class="ql-dock" id="selectionDock" aria-label="Selected fragrance" hidden>
+  <div class="ql-dock-inner">
+    <div class="ql-selected">
+      <div><p id="selectedLabel" class="ql-kicker">SELECTED FRAGRANCE</p><strong id="selectedName"></strong><span id="selectedHouse"></span></div>
+      <button class="ql-secondary ql-compact" id="cancelSelection" type="button">Cancel</button>
+    </div>
+    <div id="conflictBox" class="ql-conflict" role="status" aria-live="polite" hidden></div>
+    <div class="ql-dock-actions">
+      <button class="ql-primary" type="button" id="logButton" disabled>Log today’s fragrance</button>
+    </div>
+  </div>
+</section>
+<script src="admin-write.js?v=3.11"></script>
+<script src="quick-log.js?v=3.13"></script>
+</body>
+</html>
