@@ -50,9 +50,6 @@
     {
       title:'Data sources',
       fields:[
-        ['catalogueCsvUrl','Catalogue CSV URL','url'],
-        ['discoveryPacksCsvUrl','Discovery Packs CSV URL','url'],
-        ['settingsCsvUrl','Settings CSV URL','url'],
         ['adminWriteEndpoint','Admin write endpoint','url'],
         ['masterSheetId','Master Sheet ID','text']
       ]

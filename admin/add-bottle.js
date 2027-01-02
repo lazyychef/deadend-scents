@@ -51,17 +51,6 @@
       const live=await fetch(liveUrl,{cache:'no-store'}).then(r=>r.json());
       if(live.ok && Array.isArray(live.items)) items=live.items;
     }catch(e){ console.warn('Live catalogue options unavailable', e); }
-    if(!items.length){
-      try{
-        const url=state.settings.catalogueCsvUrl;
-        if(url){
-          const text=await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(),{cache:'no-store'}).then(r=>r.text());
-          const rows=parseCsv(text);
-          const headers=rows.shift()||[];
-          items=rows.map(r=>Object.fromEntries(headers.map((h,i)=>[String(h||'').trim(), String(r[i]||'').trim()])));
-        }
-      }catch(e){ console.warn('CSV catalogue options unavailable', e); }
-    }
     const collections=items.map(i=>i.Collection);
     const scentStyles=[...items.map(i=>i['Scent Style']),'Vanilla'];
     setOptions(collectionSelect, collections.length ? collections : collectionFallback, 'Select collection');
