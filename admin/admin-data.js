@@ -1,42 +1,25 @@
 (() => {
   'use strict';
-  const PREFIX='deadend-admin-v3:';
-  const DEFAULT_TTL=120000;
-  const originalFetch=window.fetch.bind(window);
-  let bypassUntil=0;
-  const now=()=>Date.now();
-  const isAppsRead=(url,opts={})=>{
-    const method=String(opts.method||'GET').toUpperCase();
-    if(method!=='GET') return false;
-    const u=String(url||'');
-    if(!/script\.google\.com\/macros\/s\//i.test(u)) return false;
-    if(!/[?&]action=/.test(u)) return false;
-    if(/[?&]action=(writeStatus|dailyPickWeather)\b/i.test(u)) return false;
-    return true;
-  };
-  const keyFor=(url)=>{
-    try{ const u=new URL(String(url),location.href); u.searchParams.delete('t'); return PREFIX+u.toString(); }
-    catch(e){ return PREFIX+String(url).replace(/([?&])t=\d+/,'$1'); }
-  };
-  const read=(key)=>{try{const x=JSON.parse(sessionStorage.getItem(key)||'null'); if(!x||!x.time||!x.body)return null; if(now()-x.time>DEFAULT_TTL)return null; return x;}catch(e){return null;}};
-  const write=(key,body,status=200,headers={})=>{try{sessionStorage.setItem(key,JSON.stringify({time:now(),body,status,headers}));}catch(e){}};
+  const auth=window.DeadEndAdminAuth, originalFetch=window.fetch.bind(window);
+  let lastLive=0;
+  const event=(source)=>window.dispatchEvent(new CustomEvent('deadend:data-status',{detail:{source,time:Date.now()}}));
   window.fetch=async function(input,opts={}){
-    const url=typeof input==='string'?input:(input&&input.url)||'';
-    if(isAppsRead(url,opts) && now()>bypassUntil){
-      const key=keyFor(url), cached=read(key);
-      if(cached){
-        window.dispatchEvent(new CustomEvent('deadend:data-status',{detail:{source:'cache',time:cached.time}}));
-        return new Response(cached.body,{status:cached.status||200,headers:{'Content-Type':'application/json','X-DeadEnd-Cache':'HIT'}});
-      }
-      const res=await originalFetch(input,opts), clone=res.clone();
-      if(res.ok){try{const body=await clone.text(); write(key,body,res.status); window.dispatchEvent(new CustomEvent('deadend:data-status',{detail:{source:'live',time:now()}}));}catch(e){}}
-      return res;
+    let url;
+    try{url=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url,location.href);}catch(_){return originalFetch(input,opts);}
+    // Every Apps Script request from the admin uses the trusted configured endpoint.
+    // Do not fall back to the legacy unauthenticated routes, including stale sheet URLs.
+    if(url.hostname==='script.google.com' && url.pathname.startsWith('/macros/s/')){
+      const method=String(opts.method||input?.method||'GET').toUpperCase();
+      if(method!=='GET')throw Error('Use the secured admin write service.');
+      const params=Object.fromEntries(url.searchParams);const action=params.action;
+      delete params.action;delete params.t;delete params.cacheBust;
+      if(!action)throw Error('Missing admin API action.');
+      const data=await auth.request({action:'adminRead',readAction:action,params},{signal:opts.signal});
+      if(action==='settings'&&data.ok&&data.settings)data.settings.adminWriteEndpoint=await auth.endpoint();
+      if(data.ok){lastLive=Date.now();event('live');}
+      return new Response(JSON.stringify(data),{status:200,headers:{'Content-Type':'application/json'}});
     }
     return originalFetch(input,opts);
   };
-  window.DeadEndAdminData={
-    clear(){try{Object.keys(sessionStorage).filter(k=>k.startsWith(PREFIX)).forEach(k=>sessionStorage.removeItem(k));}catch(e){} bypassUntil=now()+15000; window.dispatchEvent(new CustomEvent('deadend:data-status',{detail:{source:'refreshing',time:now()}}));},
-    freshFor(ms=15000){this.clear();bypassUntil=now()+ms;},
-    cacheAge(){let newest=0;try{Object.keys(sessionStorage).filter(k=>k.startsWith(PREFIX)).forEach(k=>{const x=JSON.parse(sessionStorage.getItem(k)||'null');if(x&&x.time)newest=Math.max(newest,x.time)});}catch(e){}return newest?now()-newest:null;}
-  };
+  window.DeadEndAdminData={clear(){lastLive=0;event('refreshing');},freshFor(){this.clear();},cacheAge(){return lastLive?Date.now()-lastLive:null;}};
 })();

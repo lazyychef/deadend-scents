@@ -2,13 +2,13 @@
   'use strict';
   const $=id=>document.getElementById(id), promo=window.DeadEndPromotion;
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let endpoint='',managementKey='',rows=[],editing='',busy=false;
+  let endpoint='',rows=[],editing='',busy=false;
   const currency=n=>promo.money(n);
   const today=()=>{const parts=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const val=k=>parts.find(p=>p.type===k).value;return val('year')+'-'+val('month')+'-'+val('day');};
   function dateIn(days){const date=new Date(today()+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+days);return date.toISOString().slice(0,10);}
   function setBusy(value){busy=value;['savePromotion','reloadPromotions','newPromotion','unlockButton'].forEach(id=>$(id).disabled=value);}
   async function read(){
-    const data=await DeadEndAdminWrite.submit(endpoint,{action:'listPromotions',managementKey});
+    const data=await DeadEndAdminWrite.submit(endpoint,{action:'listPromotions'});
     if(!Array.isArray(data.promotions))throw Error('The promotions API is unavailable. Update and redeploy Apps Script.');
     rows=data.promotions;render();
   }
@@ -45,21 +45,23 @@
     if(!promo.validCode(p.code)){status('Use 2–24 letters, numbers, hyphens or underscores.');return;}
     if(p.start&&p.expires&&p.start>p.expires){status('Expiry must be on or after the start date.');return;}
     setBusy(true);status('Saving promotion…');
-    try{await DeadEndAdminWrite.submit(endpoint,{action:'savePromotion',managementKey,promotion:p});await read();edit(rows.find(x=>x.code===p.code));status(p.code+' saved.');}
+    try{await DeadEndAdminWrite.submit(endpoint,{action:'savePromotion',promotion:p});await read();edit(rows.find(x=>x.code===p.code));status(p.code+' saved.');}
     catch(e){status('Could not confirm save: '+e.message+' Refresh before trying again.');}
     finally{setBusy(false);}
   }
-  $('promoUnlockForm').onsubmit=async e=>{
-    e.preventDefault();if(busy)return;setBusy(true);$('unlockStatus').textContent='Checking access…';
+  async function openPromotions(){
+    if(busy)return;setBusy(true);$('unlockStatus').textContent='Checking access…';
     try{
       if(!endpoint){const res=await fetch('../settings.json',{cache:'no-store'});if(!res.ok)throw Error('Settings could not load.');endpoint=(await res.json()).adminWriteEndpoint;}
       if(!endpoint)throw Error('Apps Script endpoint missing from settings.');
-      managementKey=$('managementKey').value.trim();await read();
-      $('managementKey').value='';$('promoUnlock').hidden=true;$('promoManager').hidden=false;
+      await read();
+      $('promoUnlock').hidden=true;$('promoManager').hidden=false;
       edit(rows.find(x=>x.code==='AFL10')||rows[0]);status('');
-    }catch(err){managementKey='';$('unlockStatus').textContent=err.message||'Could not load promotions.';}
+    }catch(err){$('unlockStatus').textContent=err.message||'Could not load promotions.';}
     finally{setBusy(false);}
-  };
+  }
+  $('unlockButton').onclick=openPromotions;
+  openPromotions();
   $('reloadPromotions').onclick=async()=>{if(busy)return;setBusy(true);status('Refreshing…');try{await read();if(editing)edit(rows.find(p=>p.code===editing));status('Live promotions loaded.');}catch(e){status(e.message);}finally{setBusy(false);}};
   $('newPromotion').onclick=()=>edit();
   $('editType').onchange=typeChanged;

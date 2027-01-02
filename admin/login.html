@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Admin sign in | DeadEnd Scents</title>
+  <link rel="stylesheet" href="admin.css?v=3.9">
+  <script src="admin-auth.js?v=3.11"></script>
+  <style>
+    body{margin:0;min-height:100dvh;background:#f8f1df;color:#192c20}
+    .login-wrap{max-width:460px;margin:0 auto;padding:48px 18px}
+    .login-head{background:#192c20;color:#fcf3df;padding:24px;display:flex;align-items:center;gap:16px;border-bottom:5px solid #efb125}
+    .login-head img{width:64px;height:64px;object-fit:contain}
+    .login-head h1{color:#fcf3df;margin:0;font-size:26px;line-height:1.15}
+    .login-head small{color:#efb125;font-weight:800;font-size:11px;letter-spacing:.07em}
+    .login-panel{border:1px solid #cabb9c;padding:24px;background:#fcf6e8}
+    .login-panel p{margin:0 0 18px}
+    .login-panel label{display:block;font-weight:700;margin-bottom:6px}
+    .login-panel input[type=password]{width:100%;box-sizing:border-box;font-size:16px;padding:13px;border:1px solid #cabb9c;background:#fffaf1;color:#192c20}
+    .login-panel .remember{display:flex;align-items:flex-start;gap:9px;margin:15px 0;font-size:14px;line-height:1.4}
+    .login-panel .remember input{width:18px;height:18px;flex:none;margin:2px 0 0}
+    .login-panel button{width:100%;min-height:44px;background:#192c20;color:#fcf3df;border:0;font:800 14px Inter,Arial,sans-serif;cursor:pointer}
+    .login-panel button:disabled{opacity:.6;cursor:wait}
+    .login-panel .help{margin:15px 0 0;font-size:12px;color:#655b4c;line-height:1.5}
+    .login-panel #loginStatus{font-size:13px;margin:12px 0 0;color:#814b28}
+    .return-site{margin-top:20px;color:#192c20;display:inline-block;font-weight:800}
+  </style>
+</head>
+<body>
+  <main class="login-wrap">
+    <header class="login-head"><img src="../assets/deadend-logo.png" alt="DeadEnd Scents"><div><small>DEADEND INTELLIGENCE</small><h1>Admin sign in</h1></div></header>
+    <section class="login-panel">
+      <p>Sign in to manage your orders, catalogue and fragrance usage.</p>
+      <form id="loginForm" method="post" action="#">
+        <input type="text" name="username" value="DeadEnd Scents Admin" autocomplete="username" hidden>
+        <label for="adminKey">Admin access key</label>
+        <input id="adminKey" name="password" type="password" required autocomplete="current-password" maxlength="512" spellcheck="false" placeholder="Enter your private key">
+        <label class="remember"><input id="remember" type="checkbox" checked> Keep me signed in for up to 12 hours in this tab</label>
+        <button id="signIn" type="submit">Sign in</button>
+        <p id="loginStatus" role="status" aria-live="polite"></p>
+      </form>
+      <p class="help">Use your password manager to save your access key. Sign out when using a shared device. Without the extended session, access expires after one hour.</p>
+    </section>
+    <a class="return-site" href="../index.html">← Public shop</a>
+  </main>
+  <script src="login.js?v=3.11"></script>
+</body>
+</html>

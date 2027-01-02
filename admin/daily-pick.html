@@ -6,7 +6,9 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Daily Pick · DeadEnd Scents Admin</title>
   <link rel="stylesheet" href="admin.css?v=3.0">
-<script src="admin-data.js?v=3.0"></script>
+<meta name="referrer" content="no-referrer">
+<script src="admin-auth.js?v=3.11"></script>
+<script src="admin-data.js?v=3.11"></script>
 <style>
   .daily-pick-page [hidden]{display:none!important}
   #usageTracker .section-head{margin-bottom:8px}
@@ -40,18 +42,8 @@
 <main class="admin-shell">
   <section class="admin-panel" id="usageTracker">
     <div class="section-head"><div><p class="eyebrow">2027 tracker</p><h2>Fragrance Usage</h2></div><a class="button" id="trackerSheetLink" target="_blank" rel="noopener noreferrer" hidden>Open spreadsheet</a></div>
-    <p id="trackerStatus" class="status-strip" role="status">Connect to use wear history in Daily Pick and log your selection.</p>
-    <form class="tracker-login" id="trackerConnectFields" autocomplete="on" method="post" action="#">
-      <input type="hidden" name="username" autocomplete="username" value="DeadEnd Daily Pick">
-      <label for="trackerKey"><span>Tracker access key</span></label>
-      <div class="tracker-login-row">
-        <input id="trackerKey" name="password" type="password" disabled autocomplete="current-password" placeholder="Your private tracker key" aria-describedby="trackerHelp">
-        <button type="submit" id="trackerConnect" class="button primary" disabled>Connect tracker</button>
-      </div>
-      <label class="tracker-remember"><input id="trackerRemember" type="checkbox"> Keep connected in this tab for up to 12 hours</label>
-      <p class="tracker-help" id="trackerHelp">Personal devices only. Save the key in your password manager for new visits. We never save it permanently in the website.</p>
-    </form>
-    <div class="tracker-actions"><button type="button" id="trackerRetry" class="button" hidden>Retry saved connection</button><button type="button" id="trackerForget" class="button" hidden>Forget connection</button><button type="button" id="trackerDisconnect" class="button" hidden>Disconnect &amp; forget</button><button type="button" id="trackerRefresh" class="button" hidden>Refresh rotation</button></div>
+    <p id="trackerStatus" class="status-strip" role="status">Loading your fragrance usage…</p>
+    <div class="tracker-actions"><button type="button" id="trackerRefresh" class="button">Refresh rotation</button></div>
   </section>
   <section class="admin-panel quick-scent" id="quickScent">
     <div class="section-head"><div><p class="eyebrow">Scent of the day</p><h2>Find your fragrance</h2></div></div>
@@ -88,7 +80,7 @@
     <div class="daily-two-col"><div><h3>Recent wears</h3><div id="recentWears" class="mini-list"><div class="empty">No wears logged yet.</div></div></div><div><h3>Try something forgotten</h3><div id="neglected" class="mini-list"><div class="empty">Loading…</div></div></div></div>
   </section>
 </main>
-<script src="admin-write.js?v=2.1"></script>
-<script src="daily-pick.js?v=3.10.1-quick-scent"></script>
-<script src="admin-shell.js?v=3.0"></script>
+<script src="admin-write.js?v=3.11"></script>
+<script src="daily-pick.js?v=3.11"></script>
+<script src="admin-shell.js?v=3.11"></script>
 </body></html>
