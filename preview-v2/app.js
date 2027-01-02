@@ -141,7 +141,7 @@
         const parsed = JSON.parse(trimmed);
         const items = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.items) ? parsed.items : []);
         if(!items.length) throw new Error(backupFile + ' has no catalogue items');
-        return { source: 'backup-file', csv: fragrancesToCsv(items) };
+        return { source: 'backup-file', csv: items.some(item=>item && typeof item==='object' && ('Fragrance' in item || 'House' in item)) ? objectsToCsv(items) : fragrancesToCsv(items) };
       }
       return { source: 'backup-file', csv: raw };
     } catch(fileError){
@@ -169,12 +169,12 @@
   }
 
   function fragrancesToCsv(items){
-    const headers=['ID','House','Fragrance','Collection','Scent Style','Gender','Main Accords','Emojis','Inspiration House','Inspired By','3mL','5mL','10mL','Fragrantica','Added Date','Featured','Featured Start','Featured Note','Staff Pick','Season','Occasion','Stock','Status','Concentration'];
+    const headers=['ID','House','Fragrance','Collection','Scent Style','Gender','Main Accords','Emojis','Inspiration House','Inspired By','3mL','5mL','10mL','Fragrantica','Added Date','Featured','Featured Start','Featured Note','Staff Pick','Season','Occasion','Stock','Status','Concentration','Image'];
     const rows=[headers];
     items.forEach(item=>{
       rows.push(headers.map(h=>{
         const key = cleanHeader(h);
-        const val = item[key] ?? item[h] ?? item[camelKey(h)] ?? '';
+        const val = item[key] ?? item[h] ?? item[camelKey(h)] ?? (h==='Image'?item.imageUrl:undefined) ?? '';
         return csvEscape(val);
       }));
     });
@@ -648,10 +648,8 @@
   }
 
   function catalogueSignature(items){
-    return (items || []).map(x=>[
-      x.id || '', x.house || '', x.name || x.fragrance || '', x.stock || '', x.status || '',
-      x.price3 || x['3ml'] || '', x.price5 || x['5ml'] || '', x.price10 || x['10ml'] || ''
-    ].join('~')).join('|');
+    // Detect changes to bottle images, prices and merchandising as well as stock.
+    return JSON.stringify(items || []);
   }
 
   function renderStorefront(firstBoot){
@@ -722,7 +720,7 @@
       const canShowMore=pool.length>3;
       results.innerHTML='<div class="finder-result-head"><div><p class="eyebrow">YOUR MATCHES</p><h3>Made for your preferences</h3><p>Explore these scents or add a sample straight to your cart.</p></div><button type="button" class="finder-secondary" id="finderTryAgain">Retake quiz</button></div><div class="finder-result-grid">'+matches.map(({f},i)=>{
         const prices=[['3mL',f.p3],['5mL',f.p5],['10mL',f.p10]].filter(x=>parseMoney(x[1])>0);
-        const image=/^https?:\/\//i.test(String(f.imageUrl||''))?'<img src="'+escapeAttr(f.imageUrl)+'" alt="'+escapeAttr(f.house+' '+f.name)+'" loading="lazy">':'<div class="finder-placeholder">DeadEnd Scents</div>';
+        const image=/^https?:\/\//i.test(String(f.imageUrl||''))?'<img referrerpolicy="no-referrer" src="'+escapeAttr(f.imageUrl)+'" alt="'+escapeAttr(f.house+' '+f.name)+'" loading="lazy">':'<div class="finder-placeholder">DeadEnd Scents</div>';
         return '<article class="finder-match">'+image+'<div class="finder-match-copy"><span class="finder-rank">MATCH '+(i+1)+'</span><p class="finder-house">'+escapeHtml(f.house)+'</p><h4>'+escapeHtml(f.name)+'</h4><p class="finder-reason">Why it matches: '+escapeHtml(String(f.accords||f.notes||f.category||'Matches your preferences').split(/[,;|]/).slice(0,3).join(', ').trim())+'</p><p class="finder-notes">'+escapeHtml(f.notes||f.category||'')+'</p><div class="finder-prices">'+prices.map(([size,price])=>'<button type="button" class="finder-add" data-id="'+escapeAttr(f.id)+'" data-size="'+size+'" aria-label="Add '+escapeAttr(size+' '+f.name)+' to cart">'+size+' · '+escapeHtml(discountedPriceText(price,f))+' <b>+</b></button>').join('')+'</div></div></article>';
       }).join('')+'</div>'+(canShowMore?'<div class="finder-more-wrap"><button type="button" class="finder-more" id="finderShowMore">Show 3 more matches <span aria-hidden="true">→</span></button><p>Keep your top two matches and see three more options.</p></div>':'');
       if(canShowMore)$('finderShowMore').addEventListener('click',()=>{finderPage++;finderTrack('scent_finder_show_more',{page:finderPage+1});renderScentFinder();});
@@ -862,7 +860,7 @@
     const imageUrl = String(f.imageUrl || '').trim();
     const hasImage = /^https?:\/\//i.test(imageUrl);
     const featureVisual = hasImage
-      ? `<div class="featured-bottle-wrap"><img src="${escapeAttr(imageUrl)}" alt="${escapeAttr((f.house ? f.house + ' ' : '') + f.name)} bottle" loading="lazy" onerror="this.closest('.featured-bottle-wrap').outerHTML='<div class=&quot;featured-mark&quot;>${escapeAttr(f.emojis || '✨')}</div>';"></div>`
+      ? `<div class="featured-bottle-wrap"><img referrerpolicy="no-referrer" src="${escapeAttr(imageUrl)}" alt="${escapeAttr((f.house ? f.house + ' ' : '') + f.name)} bottle" loading="lazy" onerror="this.closest('.featured-bottle-wrap').outerHTML='<div class=&quot;featured-mark&quot;>${escapeAttr(f.emojis || '✨')}</div>';"></div>`
       : `<div class="featured-mark">${escapeHtml(f.emojis || '✨')}</div>`;
     featuredGrid.innerHTML = `
       <article class="featured-card weekly-card ${hasImage ? 'has-bottle-image' : ''} ${active ? 'discount-active' : ''}">
@@ -957,7 +955,7 @@
           <span class="badge-row">${isNewArrival(f)?'<span class="new-badge">new</span>':''}</span>
         </div>
         <div class="sketch-buy-row">
-          <div class="sketch-image">${hasImage?`<img src="${escapeAttr(imageUrl)}" alt="${escapeAttr((f.house ? f.house + ' ' : '') + f.name)} bottle" loading="lazy" decoding="async">`:''}</div>
+          <div class="sketch-image">${hasImage?`<img referrerpolicy="no-referrer" src="${escapeAttr(imageUrl)}" alt="${escapeAttr((f.house ? f.house + ' ' : '') + f.name)} bottle" loading="lazy" decoding="async">`:''}</div>
           <div class="sketch-price-stack">${priceButton(f,'3mL',f.p3)}${priceButton(f,'5mL',f.p5)}${priceButton(f,'10mL',f.p10)}</div>
         </div>
         <div class="sketch-info">

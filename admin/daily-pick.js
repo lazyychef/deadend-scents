@@ -18,7 +18,7 @@ function searchScore(item,query,tokens){
   return 10;
 }
 function renderSearch(){
-  const input=$('scentSearch'),query=searchNorm(input.value),pool=state.catalogue.filter(available);
+  const input=$('scentSearch'),query=searchNorm(input.value),pool=state.catalogue.filter(i=>i&&norm(i.Fragrance)&&String(i.ID??'').trim());
   $('clearScentSearch').disabled=!input.value;
   if(!state.catalogueReady){$('scentResultsMeta').textContent='Loading your catalogue…';$('scentResults').innerHTML='';return;}
   let matches=[],total=0;
@@ -27,7 +27,7 @@ function renderSearch(){
     const ranked=pool.map(i=>({item:i,score:searchScore(i,query,tokens)})).filter(x=>x.score>=0)
       .sort((a,b)=>b.score-a.score||String(a.item.Fragrance).localeCompare(String(b.item.Fragrance))||String(a.item.House).localeCompare(String(b.item.House)));
     total=ranked.length;matches=ranked.slice(0,15).map(x=>x.item);
-    $('scentResultsMeta').textContent=total===0?'No matching available fragrances. Try another name or house.':total>matches.length?'Showing '+matches.length+' of '+total+' matches. Keep typing to refine.':total+' matching fragrance'+(total===1?'':'s');
+    $('scentResultsMeta').textContent=total===0?'No matching fragrances. Try another name or house.':total>matches.length?'Showing '+matches.length+' of '+total+' matches. Keep typing to refine.':total+' matching fragrance'+(total===1?'':'s');
   }else{
     const seen=new Set();
     if(state.trackerReady){
@@ -37,13 +37,13 @@ function renderSearch(){
         seen.add(String(found[0].ID));matches.push(found[0]);if(matches.length===6)break;
       }
     }
-    $('scentResultsMeta').textContent=matches.length?'Recently worn · Select a scent or type to search the full catalogue.':'Search '+pool.length+' available fragrances. Type part of a name or house.';
+    $('scentResultsMeta').textContent=matches.length?'Recently worn · Select a scent or type to search the full catalogue.':'Search '+pool.length+' fragrances. Saleable stock is not required for manual wear logging.';
   }
   state.searchResults=matches;
-  $('scentResults').innerHTML=matches.map(i=>`<button type="button" class="scent-result" data-id="${esc(i.ID)}"><div><strong>${esc(i.Fragrance)}</strong><span>${esc(i.House)}</span></div><em>Select →</em></button>`).join('');
+  $('scentResults').innerHTML=matches.map(i=>`<button type="button" class="scent-result" data-id="${esc(i.ID)}"><div><strong>${esc(i.Fragrance)}</strong><span>${esc(i.House)}${available(i)?'':' · Not in sample stock'}</span></div><em>Select →</em></button>`).join('');
 }
-function chooseScent(id){
-  const item=state.catalogue.find(i=>String(i.ID)===String(id)&&available(i));
+function chooseScent(id,manual=false){
+  const item=state.catalogue.find(i=>String(i.ID)===String(id)&&norm(i.Fragrance)&&(manual||available(i)));
   if(!item)return;state.current=score(item);renderPick(state.current,[]);
 }
 const split=v=>String(v||'').split(/[,/|;]+/).map(x=>norm(x)).filter(Boolean);
@@ -69,7 +69,7 @@ function score(i){let s=15,reasons=[];const season=seasonFor(),seasons=split(i.S
  return {item:i,score:s,reasons:reasons.slice(0,3),days};}
 function weightedPick(pool){const min=Math.min(...pool.map(x=>x.score)),weighted=pool.map(x=>({...x,w:Math.max(1,x.score-min+8)}));let total=weighted.reduce((a,x)=>a+x.w,0),r=Math.random()*total;for(const x of weighted){r-=x.w;if(r<=0)return x;}return weighted[0];}
 function pick(){let ranked=state.catalogue.filter(available).map(score).sort((a,b)=>b.score-a.score);if(!ranked.length){$('dailyStatus').textContent='No available fragrances matched.';return;}const shortlist=ranked.slice(0,Math.min(14,ranked.length));const chosen=weightedPick(shortlist),alts=ranked.filter(x=>x.item.ID!==chosen.item.ID).slice(0,6);state.current=chosen;state.lastIds=[String(chosen.item.ID),...state.lastIds].slice(0,5);renderPick(chosen,alts);}
-function renderPick(p,alts){const i=p.item;$('pickPanel').hidden=false;$('mainPick').innerHTML=`<article class="daily-hero-pick">${i.Image?`<img src="${esc(i.Image)}" alt="">`:''}<div><span class="daily-style">${esc(i['Scent Style']||'Today’s fragrance')}</span><h2>${esc(i.House)} · ${esc(i.Fragrance)}</h2><p>${esc(i.Description||'')}</p><div class="daily-reasons">${p.reasons.map(r=>`<span>✓ ${esc(r)}</span>`).join('')}</div><small>${esc(i.Season||'All year')} · ${esc(i.Occasion||'Versatile')}</small></div></article>`;
+function renderPick(p,alts){const i=p.item;$('pickPanel').hidden=false;$('mainPick').innerHTML=`<article class="daily-hero-pick">${i.Image?`<img referrerpolicy="no-referrer" src="${esc(i.Image)}" alt="">`:''}<div><span class="daily-style">${esc(i['Scent Style']||'Today’s fragrance')}</span><h2>${esc(i.House)} · ${esc(i.Fragrance)}</h2><p>${esc(i.Description||'')}</p><div class="daily-reasons">${p.reasons.map(r=>`<span>✓ ${esc(r)}</span>`).join('')}</div><small>${esc(i.Season||'All year')} · ${esc(i.Occasion||'Versatile')}</small></div></article>`;
  $('alternativesTitle').hidden=!alts.length;setPickStatus(state.trackerReady?'':'Refresh your tracker to log this fragrance.');
  $('alternatives').innerHTML=alts.slice(0,3).map(x=>`<button type="button" class="daily-alt" data-id="${esc(x.item.ID)}"><strong>${esc(x.item.House)} · ${esc(x.item.Fragrance)}</strong><span>${esc(x.item['Scent Style']||'')} · ${esc(x.reasons[0]||'Good fit today')}</span></button>`).join('');$('pickPanel').scrollIntoView({behavior:'smooth',block:'start'});}
 async function weather(){try{const j=await get('dailyPickWeather');if(j.weather){state.weather=j.weather;$('temperature').value=Math.round(j.weather.tempC);$('condition').value=[...$('condition').options].find(o=>norm(j.weather.condition).includes(norm(o.value))||norm(o.value).includes(norm(j.weather.condition)))?.value||'';$('weatherCard').innerHTML=`<strong>${esc(j.weather.location)} · ${Math.round(j.weather.tempC)}°C</strong><span>${esc(j.weather.condition)} · feels like ${Math.round(j.weather.feelsC)}°C · ${esc(seasonFor())}</span><small>WeatherAPI.com · updated ${esc(j.weather.updated||'now')}</small>`;return;}}catch(e){}$('weatherCard').innerHTML=`<strong>${esc(seasonFor())} · Manual weather mode</strong><span>Enter today's temperature and conditions below. Add the free WeatherAPI key later for automatic Sydney weather.</span>`;}
@@ -139,9 +139,9 @@ $('scentSearch').oninput=renderSearch;
 $('clearScentSearch').onclick=()=>{$('scentSearch').value='';renderSearch();$('scentSearch').focus();};
 $('scentSearch').onkeydown=e=>{
   if(e.key==='Escape'&&$('scentSearch').value){e.preventDefault();$('clearScentSearch').onclick();}
-  if(e.key==='Enter'&&state.searchResults.length===1){e.preventDefault();chooseScent(state.searchResults[0].ID);}
+  if(e.key==='Enter'&&state.searchResults.length===1){e.preventDefault();chooseScent(state.searchResults[0].ID,true);}
 };
-$('scentResults').onclick=e=>{const b=e.target.closest('[data-id]');if(b)chooseScent(b.dataset.id);};
+$('scentResults').onclick=e=>{const b=e.target.closest('[data-id]');if(b)chooseScent(b.dataset.id,true);};
 $('pickButton').onclick=pick;
 $('surpriseButton').onclick=()=>{$('mood').value='Something different';$('dayType').value='Surprise me';pick();};
 $('rerollButton').onclick=pick;

@@ -24,3 +24,14 @@ review/update/archive all earlier deployments.
 Validation: syntax checks, all 17 route script orders checked, mocked server
 and client authentication/receipt flows, private tracker helper tests. Full
 browser and candidate deployment testing remain pending; do not deploy live.
+
+## V3.11.1 candidate feedback (2 January 2027)
+- Live candidate public catalogue returned images; Imgur denied localhost
+  referrers while the real site and no-referrer image requests succeeded.
+  Both storefront copies omit the image referrer, retain images in the
+  fallback conversion, and re-render when image or other catalogue fields change.
+- Manual Daily Pick searches include fragrances with no saleable sample stock
+  (including archived items). Automatic suggestions remain stock-filtered.
+- Local admin links clearly distinguish the local shop from the real live site.
+- Local regression checks passed. Candidate backend unchanged; authenticated
+  browser retest and production cutover remain pending.
