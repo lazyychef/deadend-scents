@@ -87,15 +87,10 @@
   }
 
   async function loadCatalogue(){
-    let items=[];
-    try{
-      const endpoint=state.settings.adminWriteEndpoint;
-      const liveUrl=endpoint + (endpoint.includes('?')?'&':'?') + 'action=catalogue&t=' + Date.now();
-      const live=await fetch(liveUrl,{cache:'no-store'}).then(r=>r.json());
-      if(live.ok && Array.isArray(live.items)) items=live.items;
-    }catch(e){ console.warn('Live catalogue endpoint unavailable, falling back to CSV', e); }
-    if(!items.length){ try{ const res=await fetch(state.settings.catalogueCsvUrl,{cache:'no-store'}); if(res.ok) items=parseCSV(await res.text()); }catch(e){} }
-    if(!items.length){ try{ const fb=await fetch('../catalogue-fallback.json',{cache:'no-store'}).then(r=>r.json()); items=fb.items||[]; }catch(e){} }
+    const endpoint=state.settings.adminWriteEndpoint;
+    const live=await fetch(endpoint+(endpoint.includes('?')?'&':'?')+'action=catalogue&t='+Date.now(),{cache:'no-store'}).then(r=>r.json());
+    if(!live.ok||!Array.isArray(live.items)) throw Error('Secure catalogue unavailable');
+    const items=live.items;
     state.items=items;
     state.scentStyles=[...new Set([...items.map(i=>String(i['Scent Style']||'').trim()).filter(Boolean),'Vanilla'])].sort((a,b)=>a.localeCompare(b));
     renderStats(); renderFilters(); renderEditorDropdowns(); renderList();
@@ -263,5 +258,5 @@
     $('editForm').addEventListener('submit',save); $('reloadBtn').addEventListener('click',async()=>{ await loadCatalogue(); $('saveStatus').textContent='Catalogue reloaded from live database.'; });
     $('archiveBtn').addEventListener('click',archiveBottle); $('duplicateBtn').addEventListener('click',duplicateBottle); $('deleteBtn').addEventListener('click',deleteBottle);
   }
-  init();
+  init().catch(e=>{$('saveStatus').textContent='Could not load secure catalogue: '+e.message;});
 })();

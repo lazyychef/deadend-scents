@@ -52,98 +52,43 @@
   const esc = (value) => clean(value).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const slug = (value) => clean(value).toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'') || 'pack';
 
-  function parseCsv(text){
-    const rows=[]; let row=[]; let cell=''; let quoted=false;
-    for(let i=0;i<text.length;i++){
-      const ch=text[i]; const next=text[i+1];
-      if(ch==='"'){
-        if(quoted && next==='"'){ cell+='"'; i++; }
-        else quoted=!quoted;
-      } else if(ch===',' && !quoted){ row.push(cell); cell=''; }
-      else if((ch==='\n' || ch==='\r') && !quoted){
-        if(ch==='\r' && next==='\n') i++;
-        row.push(cell); cell='';
-        if(row.some(v => clean(v))) rows.push(row);
-        row=[];
-      } else cell+=ch;
-    }
-    row.push(cell); if(row.some(v => clean(v))) rows.push(row);
-    if(!rows.length) return [];
-    const headers = rows.shift().map(h => clean(h));
-    return rows.map(r => {
-      const out={};
-      headers.forEach((h,i) => out[h] = clean(r[i]));
-      return out;
-    });
-  }
 
-  async function fetchText(url){
-    const sep = url.includes('?') ? '&' : '?';
-    const res = await fetch(url + sep + cacheBust(), {cache:'no-store'});
-    if(!res.ok) throw new Error('Could not load ' + url);
-    return await res.text();
+  async function fetchJson(url, timeout=6500){
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),timeout);
+    try {
+      const res=await fetch(url,{cache:'no-store',redirect:'follow',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
+      if(!res.ok) throw new Error('Public data unavailable');
+      return await res.json();
+    } finally {clearTimeout(timer);}
   }
-
-  async function loadSettings(){
-    const res = await fetch('/settings.json?' + cacheBust(), {cache:'no-store'});
-    if(!res.ok) throw new Error('Could not load settings.json');
-    const base = await res.json();
-    return await loadLiveSettings(base || {});
-  }
-
-  function settingKey(label){
-    const k = norm(label);
-    const map = {
-      businessname:'businessName', tagline:'tagline', messenger:'facebookMessengerUrl', messengerurl:'facebookMessengerUrl', facebookmessengerurl:'facebookMessengerUrl', whatsapp:'whatsAppUrl', whatsappurl:'whatsAppUrl', instagram:'instagramUrl', instagramurl:'instagramUrl', shippingcost:'expressPostage', defaultpostage:'expressPostage', expresspostage:'expressPostage', shippingline:'shippingLine', shippingtext:'shippingLine', newbadgedays:'newArrivalDays', newarrivaldays:'newArrivalDays', weeklydiscount:'weeklyDiscountPercent', weeklydiscountpercent:'weeklyDiscountPercent', weeklydiscountdays:'weeklyDiscountDays', packdiscount:'packDiscountPercent', packdiscountpercent:'packDiscountPercent', siteurl:'siteUrl', websiteurl:'siteUrl', googleanalyticsid:'googleAnalyticsId', microsoftclarityid:'microsoftClarityId', adminwriteendpoint:'adminWriteEndpoint', cataloguecsvurl:'catalogueCsvUrl', discoverypackscsvurl:'discoveryPacksCsvUrl', packscsvurl:'discoveryPacksCsvUrl', settingscsvurl:'settingsCsvUrl', fallbackcataloguefile:'catalogueFallbackFile', mastersheetid:'masterSheetId'
-    };
-    return map[k] || '';
-  }
-
-  function castSettingValue(key, value){
-    if(['expressPostage','newArrivalDays','weeklyDiscountPercent','weeklyDiscountDays','packDiscountPercent'].includes(key)){
-      const n = Number(String(value || '').replace(/[^0-9.]/g,''));
-      return Number.isFinite(n) ? n : value;
-    }
-    return value;
-  }
-
-  function csvToSettings(csvText){
-    const rows = parseCsv(csvText); if(!rows.length) return {};
-    const headers = Object.keys(rows[0]);
-    const out = {};
-    rows.forEach(row => {
-      const label = get(row, ['Setting','Key','Name','Field']);
-      const value = get(row, ['Value','Setting Value','Data']);
-      const key = settingKey(label);
-      if(key && value !== '') out[key] = castSettingValue(key, value);
-    });
-    return out;
-  }
-
-  function sheetCsvUrl(settings, sheetName){
-    const id = settings.masterSheetId || '1GSW1Bytauoi53o4orbojoZl9K-ixL4Y4Mj6NyehzCrc';
-    return `https://docs.google.com/spreadsheets/d/${encodeURIComponent(id)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetName)}`;
-  }
-
-  async function loadLiveSettings(base){
-    const url = base.settingsCsvUrl || sheetCsvUrl(base, 'Settings');
+  async function loadRows(settings, action, snapshot){
     try{
-      const csv = await fetchText(url);
-      const live = csvToSettings(csv);
-      if(Object.keys(live).length) return Object.assign({}, base, live);
-    }catch(err){ console.warn('Settings sheet could not load, using settings.json fallback', err); }
-    return base;
+      const url=new URL(settings.adminWriteEndpoint);
+      if(url.protocol!=='https:' || url.hostname!=='script.google.com' || !/^\/macros\/s\/[^/]+\/exec$/.test(url.pathname)) throw new Error('Invalid endpoint');
+      url.searchParams.set('action', action);
+      url.searchParams.set('cacheBust',String(Date.now()));
+      const response=await fetchJson(url.href);
+      if(!response.ok || !Array.isArray(response.items)) throw new Error('Public API unavailable');
+      return response.items;
+    }catch(error){
+      console.warn('Using public backup for '+action,error);
+      const backup=await fetchJson(snapshot);
+      const rows=Array.isArray(backup)?backup:backup.items;
+      if(!Array.isArray(rows)) throw new Error('Public backup unavailable');
+      return rows;
+    }
   }
 
   const get = (row, names) => {
     const wanted = names.map(norm);
-    for(const key of Object.keys(row)) if(wanted.includes(norm(key))) return row[key];
+    for(const key of Object.keys(row)) if(wanted.includes(norm(key))) return clean(row[key]);
     return '';
   };
 
   function active(value){
     const v = norm(value || 'yes');
-    return !['no','false','0','inactive','hide','hidden'].includes(v);
+    return !['no','false','0','inactive','hide','hidden','archive','archived','off'].includes(v);
   }
 
   function buildCatalogueMap(rows){
@@ -189,7 +134,7 @@
 
   function render(packs){
     if(!packs.length){
-      status.textContent = 'No active Discovery Packs found. Check the Discovery Packs sheet has Active = yes and valid Fragrance IDs.';
+      status.textContent = 'No discovery packs are available right now.';
       return;
     }
     grid.innerHTML = packs.map(pack => {
@@ -217,19 +162,17 @@
 
   async function init(){
     try{
-      const settings = await loadSettings();
-      if(!settings.discoveryPacksCsvUrl) throw new Error('Missing discoveryPacksCsvUrl in settings.json');
-      if(!settings.catalogueCsvUrl) throw new Error('Missing catalogueCsvUrl in settings.json');
-      const [catalogueText, packsText] = await Promise.all([
-        fetchText(settings.catalogueCsvUrl),
-        fetchText(settings.discoveryPacksCsvUrl)
+      const settings = await fetchJson('../settings.json?'+cacheBust());
+      const [catalogueRows, packRows] = await Promise.all([
+        loadRows(settings,'catalogue','../catalogue-fallback.json'),
+        loadRows(settings,'discoveryPacks','../public-packs-rows.json')
       ]);
-      const catalogue = buildCatalogueMap(parseCsv(catalogueText));
-      const packs = groupPacks(parseCsv(packsText), catalogue);
+      const catalogue = buildCatalogueMap(catalogueRows);
+      const packs = groupPacks(packRows, catalogue);
       render(packs);
     } catch(err){
       console.error(err);
-      status.innerHTML = 'Could not load live Discovery Packs. Check the published Discovery Packs CSV and settings.json.';
+      status.innerHTML = 'Could not load Discovery Packs. Please refresh and try again.';
     }
   }
   init();
@@ -237,3 +180,4 @@
 </script>
 </body>
 </html>
+

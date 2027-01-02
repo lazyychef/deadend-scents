@@ -2,9 +2,8 @@
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   window.addEventListener('load', () => { if (!location.hash) window.scrollTo({ top: 0, left: 0, behavior: 'auto' }); });
 
-  const MASTER_SHEET_ID = '1GSW1Bytauoi53o4orbojoZl9K-ixL4Y4Mj6NyehzCrc';
-  const DEFAULT_CSV = `https://docs.google.com/spreadsheets/d/${MASTER_SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Catalogue`;
-  const DEFAULT_PACKS_CSV = `https://docs.google.com/spreadsheets/d/${MASTER_SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Discovery%20Packs`;
+  const PUBLIC_SETTINGS = ['businessName', 'tagline', 'siteUrl', 'websiteUrl', 'facebookMessengerUrl', 'whatsAppUrl', 'instagramUrl', 'untrackedPostage', 'expressPostage', 'shippingLine', 'newArrivalDays', 'weeklyDiscountPercent', 'weeklyDiscountDays', 'packDiscountPercent', 'googleAnalyticsId', 'microsoftClarityId', 'footerText'];
+  const CATALOGUE_CACHE='deadend_public_catalogue_csv_cache_v312';
   const $ = (id) => document.getElementById(id);
   const grid = $('catalogueGrid');
   const search = $('search');
@@ -48,110 +47,45 @@
     catch(error){ console.error('Could not load ' + file, error); return fallback; }
   }
 
-  async function getText(file){
-    const res = await fetch(file, { cache: 'no-store' });
-    if(!res.ok) throw new Error(file + ' returned ' + res.status);
-    const text = await res.text();
-    if(!text || !text.trim()) throw new Error(file + ' is empty');
-    return text;
+  async function getPublicApi(action, baseSettings=settings, timeout=6500){
+    const endpoint = String(baseSettings.adminWriteEndpoint || '');
+    const url = new URL(endpoint);
+    if(url.protocol!=='https:' || url.hostname!=='script.google.com' || !/^\/macros\/s\/[^/]+\/exec$/.test(url.pathname)) throw new Error('Public API is unavailable');
+    url.searchParams.set('action',action);
+    url.searchParams.set('cacheBust',String(Date.now()));
+    const response=await fetchWithTimeout(url.href,{cache:'no-store',redirect:'follow',credentials:'omit',referrerPolicy:'no-referrer'},timeout);
+    if(!response.ok) throw new Error('Public API returned '+response.status);
+    const value=await response.json();
+    if(!value || value.ok!==true) throw new Error('Public API request failed');
+    return value;
   }
 
-  async function getCsv(url){
-    const errors = [];
-
-    // Preferred live source: the same Apps Script catalogue endpoint used by Admin.
-    // If unavailable, continue to published Google Sheets, then local fallback/cache.
-    const appsScriptEndpoint = settings.adminWriteEndpoint || '';
-    if(appsScriptEndpoint){
-      try {
-        const liveUrl = appsScriptEndpoint + (appsScriptEndpoint.includes('?') ? '&' : '?') + 'action=catalogue&cacheBust=' + Date.now();
-        const liveRes = await fetchWithTimeout(liveUrl, { cache:'no-store', redirect:'follow' }, 4000);
-        if(!liveRes.ok) throw new Error('Apps Script returned ' + liveRes.status);
-        const liveJson = await liveRes.json();
-        const liveItems = liveJson && Array.isArray(liveJson.items) ? liveJson.items : [];
-        if(!liveItems.length) throw new Error('Apps Script catalogue returned no items');
-        const text = objectsToCsv(liveItems);
-        catalogueSource = 'live';
-        saveCatalogueCache(text);
-        return text;
-      } catch(appsScriptError){
-        errors.push('Apps Script: ' + (appsScriptError.message || String(appsScriptError)));
-        console.warn('Apps Script catalogue read failed, trying published Google Sheet', appsScriptError);
-      }
-    }
-    const noCacheUrl = url + (url.includes('?') ? '&' : '?') + 'cacheBust=' + Date.now();
+  async function getCsv(){
     try {
-      const res = await fetchWithTimeout(noCacheUrl, { cache: 'no-store', redirect: 'follow' }, 4000);
-      if(!res.ok) throw new Error('Google Sheet returned ' + res.status);
-      const text = await res.text();
-      if (text && text.trim()) { catalogueSource = 'live'; saveCatalogueCache(text); return text; }
-      throw new Error('Google Sheet returned an empty CSV');
-    } catch (fetchError) {
-      errors.push(fetchError.message || String(fetchError));
-      console.warn('CSV fetch failed, trying Google Sheets JSONP fallback', fetchError);
+      const response=await getPublicApi('catalogue');
+      if(!Array.isArray(response.items)) throw new Error('Invalid catalogue response');
+      const csv=objectsToCsv(response.items);
+      catalogueSource='live';
+      try { localStorage.setItem(CATALOGUE_CACHE,csv || '\n'); } catch(e) {}
+      return csv;
+    } catch(error){
+      console.warn('Public catalogue API unavailable; trying safe local snapshot',error);
+      const local=await getLocalCatalogueBackup();
+      catalogueSource=local.source;
+      return local.csv;
     }
-
-    try {
-      const text = await getCsvViaGviz(url);
-      catalogueSource = 'jsonp';
-      saveCatalogueCache(text);
-      return text;
-    } catch (jsonpError) {
-      errors.push(jsonpError.message || String(jsonpError));
-      console.warn('Google Sheets JSONP fallback failed, trying local backup', jsonpError);
-    }
-
-    try {
-      const text = await getLocalCatalogueBackup();
-      catalogueSource = text.source;
-      return text.csv;
-    } catch (backupError) {
-      errors.push(backupError.message || String(backupError));
-      throw new Error('Catalogue could not load from live Google Sheets, JSONP, local backup, or browser cache. ' + errors.join(' | '));
-    }
-  }
-
-
-  async function getSheetCsvOnly(url){
-    const noCacheUrl = url + (url.includes('?') ? '&' : '?') + 'cacheBust=' + Date.now();
-    try {
-      const res = await fetchWithTimeout(noCacheUrl, { cache: 'no-store', redirect: 'follow' }, 4000);
-      if(!res.ok) throw new Error('Google Sheet returned ' + res.status);
-      const text = await res.text();
-      if(text && text.trim()) return text;
-      throw new Error('Google Sheet returned an empty CSV');
-    } catch(fetchError) {
-      console.warn('Sheet CSV fetch failed, trying JSONP', fetchError);
-    }
-    return await getCsvViaGviz(url);
   }
 
   async function getLocalCatalogueBackup(){
-    // Prefer the last successful live catalogue in this browser over the packaged
-    // snapshot. This avoids bringing back stale stock/archive states after a network hiccup.
+    // Old cache could have contained private CSV columns. Never read it again.
     try {
-      const cached = localStorage.getItem('deadend_catalogue_csv_cache_v1');
-      if(cached && cached.trim()) return { source: 'browser-cache', csv: cached };
+      localStorage.removeItem('deadend_catalogue_csv_cache_v1');
+      const cached=localStorage.getItem(CATALOGUE_CACHE);
+      if(cached!==null) return {source:'browser-cache',csv:cached};
     } catch(e) {}
-    const backupFile = settings.catalogueFallbackFile || 'catalogue-fallback.json';
-    try {
-      const raw = await getText(backupFile);
-      const trimmed = raw.trim();
-      if(trimmed.startsWith('[') || trimmed.startsWith('{')){
-        const parsed = JSON.parse(trimmed);
-        const items = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.items) ? parsed.items : []);
-        if(!items.length) throw new Error(backupFile + ' has no catalogue items');
-        return { source: 'backup-file', csv: items.some(item=>item && typeof item==='object' && ('Fragrance' in item || 'House' in item)) ? objectsToCsv(items) : fragrancesToCsv(items) };
-      }
-      return { source: 'backup-file', csv: raw };
-    } catch(fileError){
-      console.warn('Local catalogue backup file failed', fileError);
-    }
-    throw new Error('No usable local catalogue backup found');
-  }
-
-  function saveCatalogueCache(csv){
-    try { localStorage.setItem('deadend_catalogue_csv_cache_v1', csv); } catch(e) {}
+    const snapshot=await getJson('catalogue-fallback.json',null);
+    if(!snapshot || !Array.isArray(snapshot.items)) throw new Error('No public catalogue backup available');
+    return {source:'backup-file',csv:objectsToCsv(snapshot.items)};
   }
 
   function objectsToCsv(items){
@@ -183,52 +117,6 @@
 
   function camelKey(label){
     return String(label || '').replace(/[^a-zA-Z0-9]+(.)/g,(_,c)=>c.toUpperCase()).replace(/^[A-Z]/,c=>c.toLowerCase());
-  }
-
-  function getCsvViaGviz(url){
-    return new Promise((resolve, reject) => {
-      const publishedMatch = url.match(/\/d\/e\/([^/]+)\//);
-      const editMatch = url.match(/\/d\/([^/]+)\//);
-      const sheetId = publishedMatch ? publishedMatch[1] : (editMatch ? editMatch[1] : '');
-      const gidMatch = url.match(/[?&]gid=([^&]+)/);
-      const sheetMatch = url.match(/[?&]sheet=([^&]+)/);
-      const sheetName = sheetMatch ? decodeURIComponent(sheetMatch[1].replace(/\+/g,' ')) : '';
-      if (!sheetId || (!gidMatch && !sheetName)) return reject(new Error('Could not read Google Sheet ID, gid, or sheet name from settings.json'));
-      const gid = gidMatch ? gidMatch[1] : '';
-      const callbackName = '__deadendSheetCallback_' + Date.now();
-      const script = document.createElement('script');
-      const timeout = setTimeout(() => {
-        cleanup();
-        reject(new Error('Google Sheets JSONP fallback timed out'));
-      }, 12000);
-      function cleanup(){
-        clearTimeout(timeout);
-        if (script.parentNode) script.parentNode.removeChild(script);
-        try { delete window[callbackName]; } catch(e) { window[callbackName] = undefined; }
-      }
-      window[callbackName] = (response) => {
-        try {
-          const table = response && response.table;
-          if (!table || !Array.isArray(table.cols) || !Array.isArray(table.rows)) throw new Error('Invalid Google Sheets table response');
-          const rows = [];
-          rows.push(table.cols.map(col => col.label || col.id || '').join(','));
-          table.rows.forEach(row => {
-            const cells = (row.c || []).map(cell => csvEscape(cell ? (cell.f || cell.v || '') : ''));
-            rows.push(cells.join(','));
-          });
-          cleanup();
-          resolve(rows.join('\n'));
-        } catch (error) {
-          cleanup();
-          reject(error);
-        }
-      };
-      script.onerror = () => { cleanup(); reject(new Error('Google Sheets JSONP script could not load')); };
-      const base = publishedMatch ? `https://docs.google.com/spreadsheets/d/e/${encodeURIComponent(sheetId)}/gviz/tq` : `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq`;
-      const params = gid ? `gid=${encodeURIComponent(gid)}` : `sheet=${encodeURIComponent(sheetName)}`;
-      script.src = `${base}?${params}&tqx=responseHandler:${callbackName}`;
-      document.head.appendChild(script);
-    });
   }
 
   function csvEscape(value){
@@ -366,26 +254,15 @@
   }
 
 
-  function sheetCsvUrl(sheetName){
-    const id = settings.masterSheetId || MASTER_SHEET_ID;
-    if(!id) return '';
-    return `https://docs.google.com/spreadsheets/d/${encodeURIComponent(id)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetName)}`;
-  }
-
-  function getPackCsvUrl(){
-    return settings.discoveryPacksCsvUrl || settings.packsCsvUrl || sheetCsvUrl('Discovery Packs') || DEFAULT_PACKS_CSV;
-  }
-
   async function loadDiscoveryPacks(){
     try {
-      const csv = await getSheetCsvOnly(getPackCsvUrl());
-      const parsed = csvToPacks(csv);
-      if(parsed.length) return parsed;
-      throw new Error('Discovery Packs sheet returned no active packs');
-    } catch(error) {
-      console.warn('Discovery Packs sheet failed, using packs.json backup', error);
-      const fallback = await getJson('packs.json', []);
-      return Array.isArray(fallback) ? fallback : [];
+      const response=await getPublicApi('discoveryPacks');
+      if(!Array.isArray(response.items)) throw new Error('Invalid discovery packs response');
+      return csvToPacks(objectsToCsv(response.items));
+    } catch(error){
+      console.warn('Public discovery packs API unavailable; using safe local snapshot',error);
+      const rows=await getJson('public-packs-rows.json',[]);
+      return csvToPacks(objectsToCsv(rows));
     }
   }
 
@@ -463,100 +340,17 @@
 
 
 
-  function castSettingValue(key, value){
-    const numericKeys = new Set(['untrackedPostage','expressPostage','newArrivalDays','weeklyDiscountPercent','weeklyDiscountDays','packDiscountPercent']);
-    if(key==='untrackedPostage'||key==='expressPostage') return delivery.amount(value);
-    if(numericKeys.has(key)){
-      const n = Number(String(value || '').replace(/[^0-9.]/g,''));
-      return Number.isFinite(n) ? n : value;
-    }
-    return value;
-  }
-
-  function settingKey(label){
-    const k = cleanHeader(label);
-    const map = {
-      businessname:'businessName',
-      tagline:'tagline',
-      facebookmessengerurl:'facebookMessengerUrl',
-      messengerurl:'facebookMessengerUrl',
-      messenger:'facebookMessengerUrl',
-      whatsappurl:'whatsAppUrl',
-      whatsapp:'whatsAppUrl',
-      instagramurl:'instagramUrl',
-      instagram:'instagramUrl',
-      untrackedpostage:'untrackedPostage',
-      expresspostage:'expressPostage',
-      postage:'expressPostage',
-      shippingcost:'expressPostage',
-      defaultpostage:'expressPostage',
-      shippingline:'shippingLine',
-      shippingtext:'shippingLine',
-      newbadgedays:'newArrivalDays',
-      newarrivaldays:'newArrivalDays',
-      weeklydiscount:'weeklyDiscountPercent',
-      weeklydiscountpercent:'weeklyDiscountPercent',
-      weeklydiscountpct:'weeklyDiscountPercent',
-      weeklydiscountdays:'weeklyDiscountDays',
-      packdiscount:'packDiscountPercent',
-      packdiscountpercent:'packDiscountPercent',
-      packdiscountpct:'packDiscountPercent',
-      siteurl:'siteUrl',
-      websiteurl:'siteUrl',
-      googleanalyticsid:'googleAnalyticsId',
-      ga4measurementid:'googleAnalyticsId',
-      microsoftclarityid:'microsoftClarityId',
-      clarityid:'microsoftClarityId',
-      adminwriteendpoint:'adminWriteEndpoint',
-      cataloguecsvurl:'catalogueCsvUrl',
-      discoverypackscsvurl:'discoveryPacksCsvUrl',
-      packscsvurl:'discoveryPacksCsvUrl',
-      settingscsvurl:'settingsCsvUrl',
-      fallbackcataloguefile:'catalogueFallbackFile',
-      cataloguefallbackfile:'catalogueFallbackFile',
-      mastersheetid:'masterSheetId'
-    };
-    return map[k] || (/^[a-z][a-z0-9]*$/i.test(String(label || '').trim()) ? String(label).trim() : '');
-  }
-
-  function csvToSettings(csvText){
-    const rows = parseCsv(csvText); if(!rows.length) return {};
-    const headers = rows[0].map(cleanHeader);
-    const out = {};
-    rows.slice(1).forEach(cols => {
-      const row = {}; headers.forEach((h,i)=>row[h]=cols[i]||'');
-      const label = get(row, ['Setting','Key','Name','Field']);
-      const value = get(row, ['Value','Setting Value','Data']);
-      if(!label || value === '') return;
-      const key = settingKey(label);
-      if(key) out[key] = castSettingValue(key, value);
-    });
-    return out;
-  }
-
   async function loadLiveSettings(baseSettings){
-    const endpoint = baseSettings.adminWriteEndpoint || baseSettings.settingsJsonEndpoint || '';
-    if(endpoint){
-      try {
-        const url = endpoint + (endpoint.includes('?') ? '&' : '?') + 'action=settings&cacheBust=' + Date.now();
-        const res = await fetchWithTimeout(url, { cache:'no-store', redirect:'follow' }, 2500);
-        if(res.ok){
-          const json = await res.json();
-          const live = json && json.settings ? json.settings : json;
-          if(live && typeof live === 'object' && Object.keys(live).length) return Object.assign({}, baseSettings, live);
-        }
-      } catch(error){
-        console.warn('Settings Apps Script read failed, trying Settings CSV', error);
-      }
-    }
-    const url = baseSettings.settingsCsvUrl || baseSettings.sheetSettingsCsvUrl || sheetCsvUrl('Settings');
-    if(!url) return baseSettings;
     try {
-      const csv = await getSheetCsvOnly(url);
-      const live = csvToSettings(csv);
-      if(Object.keys(live).length) return Object.assign({}, baseSettings, live);
-    } catch(error) {
-      console.warn('Settings sheet could not load, using settings.json fallback', error);
+      const result=await getPublicApi('settings',baseSettings,3500);
+      const live=result.settings;
+      if(live && typeof live==='object'){
+        const safe={};
+        PUBLIC_SETTINGS.forEach(key=>{if(Object.prototype.hasOwnProperty.call(live,key)) safe[key]=live[key];});
+        return Object.assign({},baseSettings,safe);
+      }
+    } catch(error){
+      console.warn('Public settings API unavailable; using local settings',error);
     }
     return baseSettings;
   }
@@ -568,7 +362,7 @@
     settings = await getJson('settings.json', {});
     settings = settings || {};
     updateDeliveryPrices(); updateCart();
-    if(!settings.masterSheetId) settings.masterSheetId = MASTER_SHEET_ID;
+
 
     try {
       const local = await getLocalCatalogueBackup();
@@ -577,7 +371,7 @@
     } catch(error){
       console.warn('Fast local catalogue boot failed; falling back to live source', error);
       try {
-        data = csvToFragrances(await getCsv(settings.catalogueCsvUrl || sheetCsvUrl('Catalogue') || DEFAULT_CSV));
+        data = csvToFragrances(await getCsv());
       } catch(liveError){
         console.error(liveError);
         if(grid) grid.innerHTML='<div class="empty">Catalogue could not load.<br><small>' + escapeHtml(liveError.message || liveError) + '</small></div>';
@@ -585,21 +379,16 @@
       }
     }
 
-    if(!data.length){
-      if(grid) grid.innerHTML='<div class="empty">Catalogue is empty. Check the Catalogue tab headers.</div>';
-      return;
-    }
-
     renderStorefront(true);
 
     // Discovery Packs remain non-critical and never block FOTW/catalogue rendering.
     loadDiscoveryPacks().then(loadedPacks => {
       packs = loadedPacks;
-      renderPacks();
+      renderExploreHub(); renderPacks();
     }).catch(error => {
       console.warn('Discovery Packs background load failed', error);
       packs = [];
-      renderPacks();
+      renderExploreHub(); renderPacks();
     });
 
     // Refresh live settings/catalogue in the background. If fresher data arrives,
@@ -615,7 +404,7 @@
         });
         const liveSettings = await loadLiveSettings(settings);
         if(liveSettings && typeof liveSettings === 'object') settings = liveSettings;
-        if(!settings.masterSheetId) settings.masterSheetId = MASTER_SHEET_ID;
+
         const settingsAfter = JSON.stringify({
           weeklyDiscountPercent: settings.weeklyDiscountPercent ?? settings.weeklyDiscount ?? null,
           weeklyDiscountDays: settings.weeklyDiscountDays ?? settings.featuredDiscountDays ?? null,
@@ -626,16 +415,16 @@
         const settingsChanged = settingsBefore !== settingsAfter;
         updateDeliveryPrices(); updateCart();
 
-        const liveCsv = await getCsv(settings.catalogueCsvUrl || sheetCsvUrl('Catalogue') || DEFAULT_CSV);
+        const liveCsv = await getCsv();
         const fresh = csvToFragrances(liveCsv);
-        if(fresh.length){
+        if(fresh.length || catalogueSource==='live'){
           const before = catalogueSignature(data);
           const after = catalogueSignature(fresh);
           data = fresh;
           // Re-render when catalogue OR live merchandising settings change.
           // This keeps cache-first loading fast while ensuring FOTW uses the
           // Google Sheet/Admin discount as soon as live settings arrive.
-          if(before !== after || settingsChanged) renderStorefront(false);
+          if(before !== after || settingsChanged){renderStorefront(false); renderPacks();}
           trackEvent('catalogue_refreshed', { fragrance_count: data.length, source: catalogueSource });
           setClarityTag('fragrance_count', data.length);
         } else if(settingsChanged) {
@@ -1047,7 +836,7 @@
   }
 
   function renderPacks(){
-    const packGrids=[...document.querySelectorAll('.packs-grid')]; if(!packGrids.length || !packs.length) return;
+    const packGrids=[...document.querySelectorAll('.packs-grid')]; if(!packGrids.length) return;
     packGrids.forEach(packsGrid=>{
       packsGrid.innerHTML='';
       packs.forEach(pack=>{
@@ -1090,7 +879,7 @@
     const id=++promoRequest, code=promotions.code($('promoCode').value);
     activePromo=null;promoFailure='Checking code…';$('applyPromo').disabled=true;updateCart();
     try{
-      const rule=await promotions.lookup(settings.adminWriteEndpoint||settings.settingsJsonEndpoint,code);
+      const rule=await promotions.lookup(settings.adminWriteEndpoint,code);
       if(id!==promoRequest)return;
       activePromo=rule;promoFailure='';$('promoCode').value=rule.code;
       trackEvent('promotion_applied',{promotion_code:rule.code});
